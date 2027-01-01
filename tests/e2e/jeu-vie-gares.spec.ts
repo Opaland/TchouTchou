@@ -8,6 +8,7 @@ interface Etat {
   aiguillages: Record<string, { x: number; y: number }>
   rames: Array<{ vitesse: number }>
   vie: Array<{ gare: string; genre: string; x: number; y: number; entier: boolean; reponses: number; ailes: number }>
+  cri: string
 }
 
 const toile = (page: Page) => page.getByRole('img', { name: 'La table de rails en trois dimensions' })
@@ -122,4 +123,28 @@ test('en jeu libre, le moulin et la mare de la fiche vivent aussi', async ({ pag
   const mare = (await etat(page)).vie.find((v) => v.genre === 'etang')!
   await toucher(page, mare)
   await expect.poll(async () => (await etat(page)).vie.find((v) => v.genre === 'etang' && v.gare === mare.gare)!.reponses).toBe(1)
+})
+
+const CRIS: Record<string, string> = { vaches: 'meuh', animal: 'meuh', ferme: 'meuh', moutons: 'bêê', etang: 'coin-coin', moulin: 'souffle' }
+
+for (const niveau of [1, 4]) {
+  test(`niveau ${niveau} : la bête, la mare ou le moulin touché se fait entendre (issue 833)`, async ({ page }) => {
+    test.setTimeout(150_000)
+    await ouvrir(page, niveau)
+    const { vie } = await etat(page)
+    expect((await etat(page)).cri).toBe('')
+    for (const v of vie) {
+      await toucher(page, v)
+      await expect.poll(async () => (await etat(page)).cri, { message: `${v.genre} de ${v.gare}` }).toBe(CRIS[v.genre])
+    }
+  })
+}
+
+test('le son coupé, le coin touché répond sans bruit (issue 833)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tchoutchou-train-v1', JSON.stringify({ son: false })))
+  await ouvrir(page, 1)
+  const mare = (await etat(page)).vie.find((v) => v.genre === 'etang')!
+  await toucher(page, mare)
+  await expect.poll(async () => (await etat(page)).vie.find((v) => v.genre === 'etang' && v.gare === mare.gare)!.reponses).toBe(1)
+  expect((await etat(page)).cri).toBe('')
 })

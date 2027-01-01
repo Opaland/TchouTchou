@@ -1,5 +1,5 @@
 import '../styles/a-deux.css'
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { PRENOM_MAX, PRENOMS_MIN, prenomsSaisis, quiFaitQuoi, type Role } from '../domaine/a-deux'
 import { useEquipe } from '../etat/equipe'
 import { Icone, type NomIcone } from './Icone'
@@ -24,7 +24,7 @@ export function QuiFaitQuoi({ numero }: { numero: number }) {
         {roles.map(({ role, prenom }) => (
           <li key={role.id} data-role={role.id}>
             <Icone nom={DESSINS[role.id]} />
-            <strong>{prenom}</strong>
+            <strong style={{ '--lettres': prenom.length } as CSSProperties}>{prenom}</strong>
             <span>{typo(role.nom)}</span>
             <small>{typo(role.fait)}</small>
           </li>

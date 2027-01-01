@@ -103,3 +103,33 @@ test('après « On l’a monté ! », « On arrête » est parmi les suites, une
   await expect(page.locator('.apres-montage').getByRole('button', { name: 'On arrête' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'On arrête' })).toHaveCount(1)
 })
+
+test('en relief aussi, « On arrête » est près du train, avant même « On l’a monté ! » (issue 1096)', async ({ page }) => {
+  await page.goto(ROND)
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const arret = page.getByRole('button', { name: 'On arrête' })
+  await expect(arret).toHaveCount(1)
+  await arret.click()
+  await expect(page.locator('.depot')).toBeVisible()
+})
+
+test('le train entre au dépôt depuis où il roulait, sans revenir au départ (issue 1097)', async ({ page }) => {
+  await page.goto(ROND)
+  const loco = (ou: string) => page.locator(`${ou} .train-plan [data-voiture="locomotive"]`).first()
+  const lieu = async (ou: string) => {
+    const [, x, y] = /translate\((\S+) (\S+)\)/.exec((await loco(ou).getAttribute('transform'))!)!
+    return { x: Number(x), y: Number(y) }
+  }
+  await loco('.fiche').waitFor()
+  const depart = await lieu('.fiche')
+  const loin = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+  // Un demi-tour environ : le plus loin possible du départ.
+  await expect.poll(async () => loin(await lieu('.fiche'), depart), { intervals: [50] }).toBeGreaterThan(300)
+  await page.getByRole('button', { name: 'On arrête' }).click()
+  await loco('.depot').waitFor()
+  expect(loin(await lieu('.depot'), depart)).toBeGreaterThan(150)
+  // Il ne lui reste qu'une partie du tour (7,6 s en entier).
+  const debut = Date.now()
+  await expect(page.getByRole('heading', { level: 1, name: PHRASE })).toBeVisible({ timeout: 30_000 })
+  expect(Date.now() - debut).toBeLessThan(6500)
+})

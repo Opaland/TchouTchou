@@ -84,7 +84,11 @@ function ajouterFavoris(ici: Favori[], lus: Favori[]): { favoris: Favori[]; sans
       // Déjà gardé : seule la marque « monté », si elle manquait, est à reprendre.
       if (f.monte && !garde.monte) favoris[deja] = { ...garde, monte: f.monte }
       // Gardé par un profil ici, par un autre dans la sauvegarde : aux deux.
-      if (f.pour && garde.pour) favoris[deja] = { ...favoris[deja]!, pour: assainirProfils([...garde.pour, ...f.pour]) }
+      if (f.pour && garde.pour) {
+        // Lâché par un profil : seulement si les deux le disent.
+        const sauf = (garde.sauf ?? []).filter((p) => f.sauf?.includes(p))
+        favoris[deja] = { ...favoris[deja]!, pour: assainirProfils([...garde.pour, ...f.pour]), sauf: sauf.length > 0 ? sauf : undefined }
+      }
     } else if (favoris.length >= FAVORIS_MAX) sansPlace++
     else {
       // Deux circuits différents sous le même numéro : la relecture n'en garderait qu'un.

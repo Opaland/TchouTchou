@@ -185,3 +185,17 @@ describe('ce que l’appareil garde', () => {
     ecrire.mockRestore()
   })
 })
+
+describe('chaque onglet a son profil (issue 1107)', () => {
+  it('une locomotive choisie ailleurs ne bascule pas celui-ci', () => {
+    m().definirProfil('vert', true)
+    m().definirProfil('rose', true)
+    m().choisirProfil('vert')
+    ailleurs((e) => ({ ...e, profil: 'rose' }))
+    expect(m().profil).toBe('vert')
+    // Le profil retiré ailleurs, lui, s'en va d'ici aussi.
+    ailleurs((e) => ({ ...e, profils: ['rose'], profil: 'rose' }))
+    expect(m().profil).toBeNull()
+    expect(m().profils).toEqual(['rose'])
+  })
+})

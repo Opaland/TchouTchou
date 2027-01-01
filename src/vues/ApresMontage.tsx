@@ -1,16 +1,21 @@
 import '../styles/rangement.css'
-import type { Circuit } from '../domaine/circuit'
+import type { Catalogue, Circuit } from '../domaine/circuit'
 import { rangementDe } from '../domaine/rangement'
 import { useMagasin } from '../etat/magasin'
+import { transformationGardee } from '../etat/transformationGardee'
 import { Icone } from './Icone'
+import { useTapis } from './sorties'
 import { typo } from './typo'
 
 export type Suite = 'mission' | 'transforme' | 'ranger' | 'depot'
 
 /** Le circuit est monté : ce qu'on peut faire ensuite. Le même bloc sur la fiche et au bout du guide. `eteint` : il vient d'arriver sous le doigt, il n'obéit pas encore. */
-export function ApresMontage({ circuit, eteint, sansDepot, choisir }: { circuit: Circuit; eteint?: boolean; sansDepot?: boolean; choisir: (s: Suite, instant: number) => void }) {
+export function ApresMontage({ circuit, suivi, cat, eteint, sansDepot, choisir }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; eteint?: boolean; sansDepot?: boolean; choisir: (s: Suite, instant: number) => void }) {
   const enCours = useMagasin((s) => (rangementDe(s.rangement, circuit)?.faits.length ?? 0) > 0)
   const range = useMagasin((s) => rangementDe(s.rangement, circuit)?.fini === true)
+  // Un geste attend : le bouton le dit, comme celui du montage et du rangement (issue 1098).
+  const { rangement, monte } = useTapis(circuit, suivi, cat)
+  const aTransformer = transformationGardee(monte, rangement?.trous ?? []) !== null
   return (
     <div className="apres-montage">
       <h2>{typo('Et maintenant ?')}</h2>
@@ -23,7 +28,7 @@ export function ApresMontage({ circuit, eteint, sansDepot, choisir }: { circuit:
         {!range && !enCours && (
           <button type="button" className="bouton" data-suite="transforme" aria-disabled={eteint || undefined} onClick={(e) => choisir('transforme', e.timeStamp)}>
             <Icone nom="refaire" />
-            {typo('Transforme-le')}
+            {typo(aTransformer ? 'Reprendre « Transforme-le »' : 'Transforme-le')}
           </button>
         )}
         {!range && (
@@ -32,7 +37,7 @@ export function ApresMontage({ circuit, eteint, sansDepot, choisir }: { circuit:
             {enCours ? 'Reprendre le rangement' : 'Ranger les pièces'}
           </button>
         )}
-        {/* Sur la fiche au plan, « On arrête » est déjà près du train. */}
+        {/* Sur la fiche, « On arrête » est déjà sous l’image, au plan comme en relief. */}
         {!sansDepot && (
           <button type="button" className="bouton entree-depot" data-suite="depot" aria-disabled={eteint || undefined} onClick={(e) => choisir('depot', e.timeStamp)}>
             <Icone nom="arret" />

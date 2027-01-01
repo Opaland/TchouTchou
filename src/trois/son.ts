@@ -80,8 +80,8 @@ export interface SonTrain {
   clochetteDuRail: () => void
   /** Le train arrive sur un passage à niveau : la sonnette, pendant `duree` secondes. */
   sonnette: (duree: number) => void
-  /** La vache meugle, les canards cancanent, les ailes du moulin soufflent. */
-  paysage: (coin: CoinVivant) => void
+  /** La vache meugle, le mouton bêle, les canards cancanent, les ailes du moulin soufflent. */
+  paysage: (coin: CoinVivant | 'mouton') => void
   /** Le train passe devant la gare : une clochette. */
   tinter: () => void
   /** Une clochette de la voie, à la hauteur donnée (numéro MIDI). */
@@ -830,11 +830,13 @@ export function creerSon(modeleInitial: ModeleLoco, depart: Partial<Omit<Besoins
       if (ferme) return
       const t = ctx.currentTime + 0.02
       // Des appuis répétés font sauter la vache, mais son cri ne s'empile pas sur lui-même.
-      const [vise, duree] = coin === 'ferme' || coin === 'vache' ? (['meuh', 1.15] as const) : coin === 'etang' ? (['coin-coin', 0.54] as const) : (['souffle', 1.36] as const)
+      const [vise, duree] = coin === 'ferme' || coin === 'vache' ? (['meuh', 1.15] as const) : coin === 'mouton' ? (['bêê', 0.8] as const) : coin === 'etang' ? (['coin-coin', 0.54] as const) : (['souffle', 1.36] as const)
       if (t < (finCris[vise] ?? 0)) return
       finCris[vise] = t + duree
       cri = vise
       if (vise === 'meuh') voix(t, [118, 165, 104], duree, 620, 0.5, calcules.ferme)
+      // Le bêlement : de brèves secousses de voix, plus haut que la vache.
+      else if (vise === 'bêê') for (const i of [0, 1, 2, 3, 4]) voix(t + i * 0.12, [390, 420, 360], 0.13, 1100, 0.32, calcules.ferme)
       else if (vise === 'coin-coin') for (const i of [0, 1, 2]) voix(t + i * 0.2, [430, 390, 300], 0.14, 1500, 0.3, calcules.etang)
       else {
         for (const i of [0, 1, 2, 3, 4]) coup(t + i * (0.16 + i * 0.03), 420 - i * 30, 0.24, 0.3 - i * 0.04, 1.2, calcules.moulin)

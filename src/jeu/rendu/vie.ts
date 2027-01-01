@@ -14,7 +14,7 @@ import { bete, construireDecor, MOYEU, placeDe, type Espece } from '../../babylo
 import { peindre, versDroite } from '../../babylon/peindre'
 import { reunir, type Lot, type Solide } from '../../babylon/solides'
 import { donnerVie, type Vie } from '../../babylon/vie'
-import { brouter, RONDS, rondsDansLEau, TROUPEAU, type CoinDeVie } from '../domaine/vie-gares'
+import { brouter, RONDS, rondsDansLEau, TROUPEAU, voixDe, type CoinDeVie, type VoixDuCoin } from '../domaine/vie-gares'
 import { auSol, peinture, tourne, tourner, U } from './outils'
 
 /** Ce qui vit dans le pays de la fiche, et la gare dont il salue les trains. */
@@ -31,7 +31,7 @@ export interface VieDuJeu {
   /** Un train est à quai : les bêtes sautent, le moulin s'emballe, les canards filent. */
   saluer: (gare: string) => void
   /** Ce que le doigt touche dans la scène : le coin le mieux visé répond, si `permis` à cette distance. `ecran` : un point de la scène, en pixels. */
-  toucher: (x: number, y: number, ecran: (p: Vector3) => { x: number; y: number }, permis?: (d: number) => boolean) => boolean
+  toucher: (x: number, y: number, ecran: (p: Vector3) => { x: number; y: number }, permis?: (d: number) => boolean) => VoixDuCoin | null
   animer: (dt: number) => void
   /** Pour les parcours : chaque coin et ses quatre bords au sol, combien de fois il a répondu, et jusqu'où ses bêtes sautent (mm). */
   coins: () => Array<{ gare: string; genre: string; ou: Vector3; bords: Vector3[]; reponses: number; saut: number; ailes: number }>
@@ -223,9 +223,10 @@ export function creerVie(scene: Scene, coins: readonly CoinDeVie[], pays: readon
         const d = Math.hypot(p.x - x, p.y - y)
         if (d < DOIGT && (!vise || d < vise.d)) vise = { coin, d }
       }
-      if (!vise || !permis(vise.d)) return false
+      if (!vise || !permis(vise.d)) return null
       repondre(vise.coin)
-      return true
+      // Même immobile (« moins d'animations »), il se fait entendre, comme « En relief ».
+      return voixDe(vise.coin.genre)
     },
     animer(dt) {
       if (fige || tous.length === 0) return

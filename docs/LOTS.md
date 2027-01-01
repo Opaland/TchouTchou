@@ -261,7 +261,7 @@ finitions par écran.
 | 145 | Des gares numérotées et une fiche horaire en images à imprimer | 60 | ⬜ |
 | 146 | Le casse-tête « rails comptés » : finir un circuit à trous | 70 | ⬜ |
 | 147 | « Donne-moi une mission » : une fiche illustrée à jouer avec le vrai train | 74 | ✅ |
-| 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | ⬜ |
+| 148 | Des cartes d'action à poser le long des rails : arrêt, sifflet, demi-tour | 75 | 🔨 |
 
 ## 17. L'atelier et les circuits vont plus loin (lots 149 à 157)
 

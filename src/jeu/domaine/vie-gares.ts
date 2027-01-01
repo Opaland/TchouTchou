@@ -8,6 +8,10 @@ import { aiguillages, type Reseau } from './reseau'
 
 export type GenreVie = 'moulin' | 'etang' | 'vaches' | 'moutons'
 
+/** Ce qu'un coin touché fait entendre, ceux de la fiche compris (issue 833). */
+export type VoixDuCoin = 'vache' | 'mouton' | 'etang' | 'moulin'
+export const voixDe = (genre: GenreVie | 'ferme' | 'animal'): VoixDuCoin => (genre === 'moulin' || genre === 'etang' ? genre : genre === 'moutons' ? 'mouton' : 'vache')
+
 /** Un coin vivant, à côté d'une gare. */
 export interface CoinDeVie {
   gare: string

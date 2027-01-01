@@ -36,7 +36,7 @@ import { bornes, degager, quai, quaiFiche, type Quai } from './decor'
 import { contenuFiche } from './fiche'
 import { trainFiche } from './train-fiche'
 import { placeAssise, siegesDessines, sousLaGare, tailleAssis, type MondeFiche } from '../domaine/monde-fiche'
-import { arrivees, coinMieuxVise, vieDuCircuit, vieDuNiveau } from '../domaine/vie-gares'
+import { arrivees, coinMieuxVise, vieDuCircuit, vieDuNiveau, type VoixDuCoin } from '../domaine/vie-gares'
 import { NIVEAUX, niveaux } from '../../domaine/relief'
 import { paysage } from './paysage'
 import { creerCiel } from './ciel'
@@ -61,6 +61,8 @@ export interface OptionsScene {
   /** Appelée à chaque image, avec le temps écoulé en secondes. */
   image: (dt: number) => void
   aiguillage: (id: string) => void
+  /** Une bête, la mare ou le moulin vient d'être touché. */
+  entendre?: (voix: VoixDuCoin) => void
   ambiance: Ambiance
   /** En jeu libre : le circuit tel que sa fiche le montre. */
   fiche?: { circuit: Circuit; largeur: number; monde: MondeFiche }
@@ -785,7 +787,9 @@ export function creerSceneJeu(toile: HTMLCanvasElement, enJeu: () => Partie, cat
     // Une vache, une mare, un moulin répond, s'il est là, et s'il n'y a rien à conduire sous le doigt.
     const cible = choisi
     const permis = cible ? (d: number) => coinMieuxVise(d, cible.d, cible.disque) : undefined
-    if (!vie.toucher(x, y, (p) => projeter([['p', p]])['p']!, permis) && cible) o.aiguillage(cible.id)
+    const voix = vie.toucher(x, y, (p) => projeter([['p', p]])['p']!, permis)
+    if (voix) o.entendre?.(voix)
+    else if (cible) o.aiguillage(cible.id)
   })
 
   /** La position à l'écran, en pixels CSS. */

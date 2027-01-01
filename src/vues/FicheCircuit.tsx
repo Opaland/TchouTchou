@@ -8,6 +8,7 @@ import { niveaux, type Regard } from '../domaine/relief'
 import { appuisPoses, appuisRequis, aSortir, manquantes, restantes, tunnelsPoses, defautsDeMontage } from '../domaine/validation'
 import { decorsASortir } from '../domaine/compte-caisse'
 import { CadranDeLaFiche } from './Cadran'
+import { CartesAction } from './CartesAction'
 import { CompteCaisse } from './CompteCaisse'
 import { DeuxiemeCircuit, type DejaTrouve } from './DeuxiemeCircuit'
 
@@ -178,6 +179,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDesPortiques.current = portiquer
   }, [portiquer])
+  // Les cartes d'action à imprimer : de même.
+  const [cartes, setCartes] = useState(false)
+  const versCartes = useRef<HTMLButtonElement>(null)
+  const sortiDesCartes = useRef(false)
+  useEffect(() => {
+    if (!cartes && sortiDesCartes.current) {
+      versCartes.current?.scrollIntoView({ block: 'center' })
+      versCartes.current?.focus({ preventScroll: true })
+    }
+    sortiDesCartes.current = cartes
+  }, [cartes])
   // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
@@ -382,6 +394,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
   if (garer && garage) return <VoieDeGarage circuit={suivi} cat={cat} largeur={cotes.largeur} voie={garage} fermer={() => setGarer(false)} />
   if (portiquer) return <Portiques circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} hauteurPont={cotes.hauteurPont} places={places} fermer={() => setPortiquer(false)} />
+  if (cartes) return <CartesAction fermer={() => setCartes(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
@@ -510,7 +523,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
         {mode === 'plan' && boutonTrain}
         {/* Un tour complet est un point d'arrêt (issue 38). Il reste là une fois monté : rien ne bouge au-dessus du doigt. */}
-        {mode === 'plan' && boutonTrain && (
+        {aUnTour(suivi, cat) && (
           <button type="button" className="bouton entree-depot" data-suite="depot" onClick={() => setSuite('depot')}>
             <Icone nom="arret" />
             On arrête
@@ -566,7 +579,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
-      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={mode === 'plan' && Boolean(boutonTrain)} />}
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} suivi={suivi} cat={cat} choisir={setSuite} sansDepot={aUnTour(suivi, cat)} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">
@@ -625,6 +638,10 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
               Portiques à imprimer
             </button>
           )}
+          <button type="button" className="bouton entree-cartes" ref={versCartes} onClick={() => setCartes(true)}>
+            <Icone nom="cartes" />
+            Cartes d’action à imprimer
+          </button>
         </div>
         {infos.defauts.length === 0 && places.length > 0 && !archeImprimable && (
           <p className="note portiques-trop-hauts">

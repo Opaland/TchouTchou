@@ -29,8 +29,8 @@ async function enRelief(page: Page, lettres: string) {
  * D'une image à l'autre, le train avance de 15 mm au plus.
  */
 async function arreterEnGare(page: Page) {
-  await expect(page.getByRole('button', { name: 'Arrêt' })).toBeVisible()
-  const arret = await page.getByRole('button', { name: 'Arrêt' }).elementHandle()
+  await expect(page.getByRole('button', { name: 'Arrêter le train' })).toBeVisible()
+  const arret = await page.getByRole('button', { name: 'Arrêter le train' }).elementHandle()
   await page.locator('canvas').evaluate(
     (c, bouton) =>
       new Promise<void>((fini) => {
@@ -80,7 +80,7 @@ test('s’arrêter loin de la gare ne fait monter personne', async ({ page }) =>
   await enRelief(page, 'LGGGGLGGGG')
   // À l'opposé du quai : au moins deux longueurs de quai d'écart.
   await expect.poll(async () => Math.abs((await gare(page))!.ecart), { timeout: 60_000, intervals: [40] }).toBeGreaterThan(450)
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   expect((await gare(page))!.voyageurs).toBe(0)
   await expect(page.locator('.voyage')).toContainText('0 voyageur')
@@ -157,7 +157,7 @@ test('on entend monter les voyageurs : un son à la montée, aucun à un arrêt 
   await expect.poll(montees).toBe(1)
   await page.getByRole('button', { name: 'Doucement' }).click()
   await expect.poll(async () => (await gare(page))!.ecart, { timeout: 30_000, intervals: [50] }).toBeGreaterThan(500)
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   expect(await montees()).toBe(1)
 })
@@ -166,7 +166,7 @@ test('« Gare » : un appui, et le train y va tout seul puis s’arrête à quai
   await enRelief(page, 'LGGGGLGGGG')
   const bouton = page.getByRole('button', { name: 'Aller à la gare' })
   // Même à l'arrêt : le train se met en route.
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
   expect((await gare(page))!.voyageurs).toBe(0)
   await bouton.click()
@@ -174,7 +174,7 @@ test('« Gare » : un appui, et le train y va tout seul puis s’arrête à quai
   await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 60_000 }).toBe(2)
   const arrivee = (await gare(page))!
   expect(Math.abs(arrivee.ecart)).toBeLessThan(30)
-  await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
   await expect(bouton).not.toHaveAttribute('data-en-route', 'true')
 })
 
@@ -199,7 +199,7 @@ test('toucher la gare dans le paysage y envoie le train, faire tourner la vue de
   })
   const bouton = page.getByRole('button', { name: 'Aller à la gare' })
   // Train arrêté loin de la gare : un départ par erreur se verrait, au bouton allumé ou aux voyageurs montés.
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   const a = await ou()
   await page.mouse.move(a.x, a.y)
   await page.mouse.down()
@@ -236,7 +236,7 @@ test('« Gare » reste allumé jusqu’à ce que le train soit arrêté à quai,
   expect(debut!.allume).toBe(true)
   expect(fin!.allume).toBe(false)
   expect(fin!.vitesse).toBeLessThan(2)
-  await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('« Arrêt » juste avant la gare : « Gare » s’allume le temps de la glisse, et un appui dessus ne relance pas un tour', async ({ page }) => {
@@ -266,7 +266,7 @@ test('« Arrêt » juste avant la gare : « Gare » s’allume le temps de la gl
   await page.waitForTimeout(800)
   expect(Math.abs((await gare(page))!.ecart)).toBeLessThan(30)
   await expect(page.locator('canvas')).toHaveAttribute('data-vitesse', '0')
-  await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Arrêter le train' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('pendant la glisse, « Doucement » reprend la main et « Gare » s’éteint', async ({ page }) => {
@@ -400,7 +400,7 @@ test('laissé sur son élan au poste de conduite, puis envoyé à la gare : pass
 test('arrêt demandé juste avant la gare, puis un détour par le plan : le train finit bien le long du quai', async ({ page }) => {
   await enRelief(page, 'LGGGGLGGGG')
   await expect.poll(async () => { const e = (await gare(page))!.ecart; return e > -330 && e < -120 }, { timeout: 60_000, intervals: [40] }).toBe(true)
-  await page.getByRole('button', { name: 'Arrêt' }).click()
+  await page.getByRole('button', { name: 'Arrêter le train' }).click()
   await parLePlan(page)
   await expect.poll(async () => (await gare(page))!.voyageurs, { timeout: 30_000 }).toBeGreaterThan(0)
 })

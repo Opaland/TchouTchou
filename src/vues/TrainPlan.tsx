@@ -24,10 +24,17 @@ export interface CouchesDuTrain {
   haut: ReactNode
 }
 
-/** Le temps d'un tour du petit train, en millisecondes. */
-export function dureeDuTour(circuit: Circuit, cat: Catalogue): number {
+/** Où le petit train d'un circuit a roulé en dernier : « On arrête » le reprend là (issue 1097). */
+const dernieres = new Map<string, number>()
+const cleDe = (circuit: Circuit, total: number) => `${circuit.id} ${total}`
+export function positionDuTrain(circuit: Circuit, cat: Catalogue): number {
+  return dernieres.get(cleDe(circuit, creerTrajet(circuit, cat).total)) ?? 0
+}
+
+/** Ce qu'il reste du tour au petit train parti de `depuis`, en millisecondes : deux secondes au moins, pour le voir rentrer. */
+export function dureeDuTour(circuit: Circuit, cat: Catalogue, depuis = 0): number {
   const { total } = creerTrajet(circuit, cat)
-  return (total / Math.max(ALLURE, total / TOUR_MAX)) * 1000
+  return Math.max(2000, ((total - depuis) / Math.max(ALLURE, total / TOUR_MAX)) * 1000)
 }
 
 /** Un circuit qui ne se referme pas n'a pas de tour à faire : le train s'y replierait sur lui-même. */
@@ -43,13 +50,13 @@ export function aUnTour(circuit: Circuit, cat: Catalogue): boolean {
  * dans celle où il roule, pour passer sous les voies des étages au-dessus et sur celle qui le porte.
  * `etages` : les couches entre les deux, la première pour le 1er étage d'un circuit qui en a au moins deux.
  */
-export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean, gabaritMin = GABARIT_MIN): CouchesDuTrain {
+export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, roule: boolean, gabaritMin = GABARIT_MIN, depuis = 0): CouchesDuTrain {
   const trajet = useMemo(() => creerTrajet(circuit, cat), [circuit, cat])
   const [modele] = useState(() => locomotive(lirePreferences().modele))
   const materiel = useMagasin((m) => m.materiel)
   const robe = useRobe()
   const suivent = useMemo(() => trainSurLaVoie(circuit, cat, materiel, modele.id).length - 1, [circuit, cat, materiel, modele])
-  const distance = useRef(0)
+  const distance = useRef(depuis)
   const couches = useRef<(SVGGElement | null)[]>([])
   /** La couche la plus haute : le dernier étage, et au moins la première. */
   const sommet = useMemo(() => Math.max(1, ...rangees(circuit, cat).map((o) => Math.ceil(o / 2))), [circuit, cat])
@@ -95,6 +102,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       // Un onglet revenu au premier plan ne fait pas bondir le train.
       distance.current = (distance.current + allure * Math.min(0.1, (t - avant) / 1000)) % trajet.total
       avant = t
+      dernieres.set(cleDe(circuit, trajet.total), distance.current)
       placer()
       image = requestAnimationFrame(pas)
     }
@@ -119,7 +127,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
       veille.disconnect()
       arreter()
     }
-  }, [trajet, roule, longs, reculs, ferme, sommet])
+  }, [circuit, trajet, roule, longs, reculs, ferme, sommet])
 
   if (trajet.total === 0 || !ferme) return { bas: null, etages: [], haut: null }
 
@@ -136,7 +144,7 @@ export function useTrainPlan(circuit: Circuit, cat: Catalogue, largeur: number, 
     >
       {reculs.map((recul, i) => {
         // Place de départ : dès l'affichage, l'effet remet chaque véhicule où le train en était.
-        const p = trajet.a(-recul, longs[i]! / 2)
+        const p = trajet.a(depuis - recul, longs[i]! / 2)
         const l = longs[i]!
         const sienne = i === 0 ? modele.caisse : modele.wagons[(i - 1) % 2]!
         const teinte = sienne === modele.caisse ? (robe ?? sienne) : sienne

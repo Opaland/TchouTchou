@@ -494,6 +494,8 @@ export function suivre(brut: unknown, s: Etat): Partial<Etat> {
   const perso = { ...sain, ...quitterDefi(sain) }
   const lu: Partial<Etat> = { ...sain, ...relireAnnulations(brut, sain), brouillon: perso.brouillon, brouillonAvant: perso.brouillonAvant, horsDefi: null, essais: perso.essais }
   delete lu.atelier
+  // Chaque onglet a son profil (issue 1107) ; seul un profil retiré ailleurs s'en va d'ici.
+  lu.profil = s.profil && sain.profils.includes(s.profil) ? s.profil : null
   // Le numéro du lot va avec le lot affiché ici.
   delete lu.graine
   if (s.atelier && s.horsDefi) {

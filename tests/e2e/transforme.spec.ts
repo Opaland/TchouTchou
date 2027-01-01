@@ -105,7 +105,7 @@ test('à 320 px et texte à 200 %, rien ne déborde et les boutons gardent 60 px
     if (nom === 'C’est parti') await b.click()
   }
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
-  await expect(bouton(page, 'Transforme-le')).toBeFocused()
+  await expect(bouton(page, 'Reprendre « Transforme-le »')).toBeFocused()
 })
 
 /** Un circuit reçu par lien, marqué monté, puis transformé. */
@@ -215,10 +215,12 @@ test('quitter ou recharger en route : la transformation reprend à son geste', a
   await expect(rang).toHaveText(/^Geste 2 sur \d+$/)
   const geste = (await rang.textContent())!
   await page.getByRole('button', { name: 'Retour au circuit' }).click()
-  await bouton(page, 'Transforme-le').click()
+  // Le bouton dit qu'un geste attend (issue 1098).
+  const reprendre = bouton(page, 'Reprendre « Transforme-le »')
+  await reprendre.click()
   await expect(rang).toHaveText(geste)
   await page.reload()
-  await bouton(page, 'Transforme-le').click()
+  await reprendre.click()
   await expect(rang).toHaveText(geste)
 })
 
@@ -300,7 +302,7 @@ test('la fiche du nouveau circuit le montre tourné comme sur le tapis (issue 10
   await page.goto('/')
   await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
   await page.getByRole('button', { name: 'Ouvrir le circuit L’ovale' }).click()
-  await bouton(page, 'Transforme-le').click()
+  await bouton(page, 'Reprendre « Transforme-le »').click()
   const voir = bouton(page, 'Voir le nouveau circuit')
   await expect(voir).not.toHaveAttribute('aria-disabled')
   await voir.click()

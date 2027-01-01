@@ -275,6 +275,15 @@
 @media (max-width: 22rem) and (max-aspect-ratio: 3/2) {
   .jeu-partie.aiguillee .jeu-commandes button { font-size: 0.54rem; }
 }
+/* Les commandes, sur leur rangée : 60 px, et 8 px entre elles dès que la largeur le permet (issue 1055). À 320 px,
+   cinq fois 60 ne laissent que 3 px : la taille d'abord. */
+@media (max-width: 30rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie .jeu-bas .jeu-commandes { gap: 2px; padding-inline: 0; }
+  .jeu-partie .jeu-bas .jeu-commandes button { flex: 1 1 60px; min-width: min-content; min-height: 60px; }
+}
+@media (min-width: 22.5rem) and (max-width: 30rem) and (max-aspect-ratio: 3/2) {
+  .jeu-partie .jeu-bas .jeu-commandes { gap: 8px; }
+}
 /* La table cède la place qu'il faut aux trois rangées, sur les téléphones les plus courts. */
 @media (max-height: 40rem) and (max-aspect-ratio: 3/2) {
   .jeu-partie.aiguillee:not(.finie) .jeu-scene { flex-basis: 6.8rem; min-height: 6.8rem; }

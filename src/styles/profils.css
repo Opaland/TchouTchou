@@ -12,4 +12,6 @@
 .page:has(> .repere-profil) { position: relative; }
 .page > .repere-profil { position: absolute; z-index: 1; top: 0.5rem; right: 1rem; }
 .page > .repere-profil ~ .retour, .page.ecran-idees > .repere-profil ~ h1 { margin-right: 3.25rem; }
+/* Petit téléphone : à côté de la pastille, le titre des idées reste sur une ligne (issue 1111). */
+@media (max-width: 26rem) { .page.ecran-idees > .repere-profil ~ h1 { font-size: min(2.4rem, 7.8vw); } }
 @media print { .repere-profil { display: none; } }

@@ -23,33 +23,44 @@ export function assainirProfils(v: unknown): CouleurProfil[] {
 /** Ce qu'il faut d'un circuit gardé pour savoir à qui il est. */
 interface Garde {
   pour?: CouleurProfil[]
+  sauf?: CouleurProfil[]
 }
 
 /**
  * Les profils qui ont ce circuit dans leur boîte. Sans marque (tout ce qui a été gardé avant les profils), ou marqué pour
- * des profils retirés seulement : tous. Un profil retiré garde ainsi sa marque, et retrouve ses circuits s'il revient.
+ * des profils retirés seulement : tous, sauf ceux qui l'ont lâché depuis. Un profil retiré garde ainsi sa marque, et
+ * retrouve ses circuits s'il revient.
  */
 export function proprietaires(f: Garde, profils: readonly CouleurProfil[]): CouleurProfil[] {
   const siens = profils.filter((p) => f.pour?.includes(p))
-  return siens.length > 0 ? siens : [...profils]
+  return siens.length > 0 ? siens : profils.filter((p) => !f.sauf?.includes(p))
 }
 
 /** `profil` nul : « Tout le monde », qui voit tout. */
 export const estA = (f: Garde, profil: CouleurProfil | null, profils: readonly CouleurProfil[]) => profil === null || proprietaires(f, profils).includes(profil)
 
-const marquer = <F extends Garde>(favoris: F[], f: F, pour: CouleurProfil[]) => favoris.map((x) => (x === f ? { ...x, pour: assainirProfils(pour) } : x))
+const marquer = <F extends Garde>(favoris: F[], f: F, pour: CouleurProfil[], sauf: CouleurProfil[] = []) =>
+  favoris.map((x) => {
+    if (x !== f) return x
+    const marque = { ...x, pour: assainirProfils(pour), sauf: assainirProfils(sauf) }
+    if (marque.sauf.length === 0) delete (marque as Garde).sauf
+    return marque
+  })
 
 /** Ce circuit entre dans la boîte de ce profil. `neuf` : il vient d'être gardé, il n'est qu'à lui. */
 export function attribuer<F extends Garde>(favoris: F[], f: F, profil: CouleurProfil | null, profils: readonly CouleurProfil[], neuf: boolean): F[] {
   if (profil === null || (!neuf && estA(f, profil, profils))) return favoris
-  return marquer(favoris, f, neuf ? [profil] : [...(f.pour ?? []), profil])
+  if (neuf) return marquer(favoris, f, [profil])
+  // Ceux qui le voyaient sans en être marqués le gardent.
+  return marquer(favoris, f, [...(f.pour ?? []), ...proprietaires(f, profils), profil], f.sauf?.filter((p) => p !== profil))
 }
 
 /** « Ne plus garder » pour ce profil seul. `null` : personne d'autre ne le tient, il sort de la boîte pour de bon. */
 export function lacher<F extends Garde>(favoris: F[], f: F, profil: CouleurProfil | null, profils: readonly CouleurProfil[]): F[] | null {
   if (profil === null) return null
   const autres = proprietaires(f, profils).filter((p) => p !== profil)
-  if (autres.length === 0) return null
   // Les marques des profils retirés restent : ils retrouveront ce circuit s'ils reviennent.
-  return marquer(favoris, f, [...(f.pour ?? []).filter((p) => !profils.includes(p)), ...autres])
+  const partis = (f.pour ?? []).filter((p) => !profils.includes(p))
+  if (autres.length > 0) return marquer(favoris, f, [...partis, ...autres], f.sauf)
+  return partis.length > 0 ? marquer(favoris, f, partis, [...(f.sauf ?? []), ...profils]) : null
 }

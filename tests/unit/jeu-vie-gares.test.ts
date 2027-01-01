@@ -277,9 +277,9 @@ describe('la vie dessinée', () => {
     const vie = creerVie(scene, coins, [], false)
     const ecran = (p: { x: number; z: number }) => ({ x: p.x * 10, y: p.z * 10 })
     const c = coins.find((k) => k.genre === 'vaches')!
-    expect(vie.toucher(c.x + 20, c.y, ecran)).toBe(true)
+    expect(vie.toucher(c.x + 20, c.y, ecran)).toBe('vache')
     expect(vie.coins().filter((k) => k.reponses > 0).map((k) => k.genre)).toEqual(['vaches'])
-    expect(vie.toucher(9999, 9999, ecran)).toBe(false)
+    expect(vie.toucher(9999, 9999, ecran)).toBeNull()
     scene.dispose()
   })
 
