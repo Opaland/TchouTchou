@@ -5,7 +5,7 @@ import { typo } from './typo'
 export function PlateauAuChoix() {
   const coupe = useSansPlateau()
   return (
-    <div className="calme">
+    <div className="calme plateau-au-choix">
       <label>
         <input type="checkbox" checked={!coupe} aria-describedby="aide-plateau" onChange={(e) => sansPlateau.garder(!e.target.checked)} />
         Préparer le plateau avant de monter
