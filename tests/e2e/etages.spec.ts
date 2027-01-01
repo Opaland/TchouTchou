@@ -78,3 +78,15 @@ test('une pile de piliers introuvable compte tous ses piliers', async ({ page })
   await bouton(page, 'Pièce posée').click()
   await expect(page.locator('.avis.alerte')).toContainText('il manque 2 pièces')
 })
+
+// Issue 1061 : sur un grand plan, le chiffre d'une pile ne doit pas devenir un point.
+test('sur un grand circuit à étages, le nombre de piliers d’une pile reste lisible', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await arriverAvec(page, { inventaire: { ...CAISSE, 'droite-longue': 40 } })
+  await page.goto('/#circuit=MLMLNNGGGGGGGGGGGGMLMLNNGGGGGGGGGGGG&nom=Grand')
+  const chiffre = page.getByRole('img', { name: /^Plan du circuit Grand/ }).locator('[data-pile="2"] text').first()
+  await expect(chiffre).toBeVisible()
+  // La taille du chiffre à l'écran, en pixels : celle du dessin, réduite comme le plan l'est.
+  const taille = await chiffre.evaluate((t: SVGTextElement) => Number(t.getAttribute('font-size')) * t.getScreenCTM()!.a)
+  expect(taille).toBeGreaterThanOrEqual(9)
+})
