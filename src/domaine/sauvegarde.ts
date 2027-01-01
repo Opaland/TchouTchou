@@ -8,6 +8,7 @@ import { assainirVoulu, type Voulu } from './demande'
 import { assainirMateriel, MATERIEL_VIDE, type Materiel } from './materiel'
 import { COTES_BRIO, COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
 import { assainirPiece, type Piece } from './piece'
+import { assainirProfils, type CouleurProfil } from './profils'
 import { resigner } from './signature'
 import type { Espace } from './validation'
 import { couperNom, decoder, LETTRES, MAX_PIECES, nomPropre } from './partage'
@@ -37,6 +38,8 @@ export interface Favori {
   ajoute: number
   /** Absent tant que le circuit n'a pas été monté (et dans les données d'avant cette marque). */
   monte?: Monte
+  /** Les profils qui l'ont gardé (issue 17) ; absent : à tout le monde, comme tout ce qui a été gardé avant les profils. */
+  pour?: CouleurProfil[]
 }
 
 /** Une caisse telle qu'elle était avant un grand changement ; `materiel` null pour une annulation gardée avant « Mes trains ». */
@@ -79,6 +82,10 @@ export interface Donnees {
   materiel: Materiel
   cotes: Cotes
   favoris: Favori[]
+  /** Un profil par enfant, chacun sous la couleur de sa locomotive (issue 17) ; vide tant que la famille n'en a pas voulu. */
+  profils: CouleurProfil[]
+  /** Le profil qui joue ; `null` : « Tout le monde ». */
+  profil: CouleurProfil | null
   /** Le plan de la pièce ; `null` tant qu'elle n'est pas dessinée. */
   piece: Piece | null
   /** Le circuit en cours de construction dans l'atelier. */
@@ -154,6 +161,8 @@ export const DONNEES_DEFAUT: Donnees = {
   materiel: MATERIEL_VIDE,
   cotes: COTES_DEFAUT,
   favoris: [],
+  profils: [],
+  profil: null,
   piece: null,
   brouillon: null,
   brouillonAvant: null,
@@ -239,6 +248,8 @@ function favori(v: unknown, maintenant: number): Favori | null {
   }
   const m = monte(o.monte, maintenant)
   if (m) lu.monte = m
+  const pour = assainirProfils(o.pour)
+  if (pour.length > 0) lu.pour = pour
   return lu
 }
 
@@ -371,6 +382,7 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
   const migre = changeDeCotes(o)
   const hors = objet(o.horsDefi)
   const idCaisse = numeroSain(o.idCaisse) ?? 1
+  const profils = assainirProfils(o.profils)
   return {
     idCaisse,
     nomCaisse: nomDeCaisse(o.nomCaisse),
@@ -380,6 +392,8 @@ export function assainir(brut: unknown, maintenant: number = Date.now()): Donnee
     cotes: cotesValides(o.cotes) && !migre ? o.cotes : COTES_DEFAUT,
     cotesRevues: true,
     favoris: favoris(o.favoris, maintenant),
+    profils,
+    profil: profils.find((c) => c === o.profil) ?? null,
     piece: assainirPiece(o.piece) ?? ancienneEspace(o.espace),
     brouillon: brouillon(o.brouillon),
     brouillonAvant: misDeCote(o.brouillonAvant),
