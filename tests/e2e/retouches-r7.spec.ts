@@ -91,3 +91,16 @@ test('texte doublé à 390 : cinq sortes de rails sur le plateau, la consigne re
   await expect(page.locator('.plateau-consigne')).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('Réglages à 320 : « Revenir au circuit en bois » s’atteint du haut de l’écran (issue 1093)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await arriverAvec(page, ETAT)
+  await ouvrirReglages(page)
+  const raccourci = page.getByRole('button', { name: 'Revenir au circuit en bois' })
+  await expect(raccourci).toBeInViewport({ ratio: 1 })
+  expect((await raccourci.boundingBox())!.height).toBeGreaterThanOrEqual(60)
+  await raccourci.click()
+  const titre = page.getByRole('heading', { level: 2, name: 'Revenir au circuit en bois' })
+  await expect(titre).toBeFocused()
+  await expect(page.getByRole('checkbox', { name: 'Vues en relief (3D)' })).toBeInViewport()
+})

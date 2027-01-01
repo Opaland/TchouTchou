@@ -348,6 +348,18 @@ function ReglagesOuverts() {
       <h1 ref={titre} tabIndex={-1}>
         Réglages
       </h1>
+      {/* Un parent pressé de couper le relief ou le jeu n'a pas tout l'écran à faire défiler (issue 1093). */}
+      <button
+        type="button"
+        className="bouton discret vers-bois"
+        onClick={() => {
+          const bois = document.getElementById('reglages-bois')
+          bois?.focus({ preventScroll: true })
+          bois?.scrollIntoView()
+        }}
+      >
+        {typo('Revenir au circuit en bois')}
+      </button>
       {/* Ce qui rend l'application lisible et supportable d'abord : on ne le cherche pas sous une clé payante. */}
       <h2>Pour mieux lire</h2>
       <LectureConfortable />
@@ -361,7 +373,9 @@ function ReglagesOuverts() {
       <h2>Un profil par enfant</h2>
       <ProfilsParEnfant />
 
-      <h2>{typo('Revenir au circuit en bois')}</h2>
+      <h2 id="reglages-bois" tabIndex={-1}>
+        {typo('Revenir au circuit en bois')}
+      </h2>
       <PauseRelief />
 
       <h2>Avant de monter</h2>

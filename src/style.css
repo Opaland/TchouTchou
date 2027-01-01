@@ -709,6 +709,7 @@ label.bouton.inactif { opacity: 0.45; cursor: not-allowed; }
 /* Crédits des sons : un bloc par enregistrement, le lien sur sa propre ligne. */
 .sons { max-width: 34rem; display: grid; gap: 0.6rem; }
 .calme { max-width: 34rem; display: grid; gap: 0.8rem; }
+.bouton.vers-bois { align-self: flex-start; justify-self: start; min-height: 60px; padding-inline: 0; text-align: left; }
 .calme fieldset { display: grid; gap: 0.2rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .calme legend { font-weight: 700; padding: 0; }
 .calme .choix { display: flex; flex-wrap: wrap; gap: 0 0.75rem; }
