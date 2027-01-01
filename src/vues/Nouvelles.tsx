@@ -3,6 +3,7 @@ import { version } from '../../package.json'
 import { useAssistant } from '../etat/assistant'
 import { useComptage } from '../etat/comptage'
 import { appliquer, chercherNouvelles, useMaj } from '../etat/maj'
+import { useSansJeu, useSansRelief } from '../etat/pause'
 import { toutVu, useVue } from '../etat/vue'
 import nouveautes from '../nouveautes.json'
 import { useDeuxGestes } from './appui'
@@ -15,6 +16,10 @@ import { typo } from './typo'
 export function Nouvelles() {
   const prete = useMaj((s) => s.prete)
   const nouveau = useVue((s) => s.nouveau)
+  // Le relief ou « Chef de gare » en pause : la carte n'en parle plus (issue 1087).
+  const sansRelief = useSansRelief()
+  const sansJeu = useSansJeu()
+  const points = nouveautes.points.filter((p) => !(sansRelief && /3D|relief/i.test(p)) && !(sansJeu && p.includes('Chef de gare')))
   // Des photos choisies ne survivent pas à un rechargement, et une réponse en route serait perdue.
   const photos = useComptage((c) => c.photos.length > 0)
   const compte = useComptage((c) => c.etape === 'attente')
@@ -53,13 +58,13 @@ export function Nouvelles() {
           </button>
         </section>
       )}
-      {!prete && nouveau && (
+      {!prete && nouveau && points.length > 0 && (
         <section className="avis quoi-de-neuf" aria-label="Quoi de neuf">
           {/* Repliée : elle ne doit pas pousser le premier train hors de l'écran. */}
           <details>
             <summary>{typo(`Quoi de neuf dans la version ${version} ?`)}</summary>
             <ul>
-              {nouveautes.points.map((p) => (
+              {points.map((p) => (
                 <li key={p}>{typo(p)}</li>
               ))}
             </ul>
