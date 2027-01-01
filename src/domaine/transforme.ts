@@ -33,11 +33,11 @@ interface Rail {
 }
 
 /** Les rails d'un circuit, là où ils sont posés ; dans un croisement, chaque Y une seule fois. */
-function rails(elements: readonly Element[], cat: Catalogue): Rail[] {
+function rails(elements: readonly Element[], cat: Catalogue, trous: readonly number[] = []): Rail[] {
   const { poses } = tracer({ id: '', nom: '', elements: elements as Element[] }, cat)
   const deja = dejaPoses(elements)
   return elements.flatMap((e, rang) => {
-    if (deja.has(rang)) return []
+    if (deja.has(rang) || trous.includes(rang)) return []
     const pose = poses[rang]!
     const m = milieu(pose, e, cat)
     return [{ rang, piece: e.piece, x: m.x, y: m.y, z: m.z, entree: pose.cap, sortie: avancer(pose, e, cat).cap }]
@@ -69,8 +69,8 @@ const CASE = 50
 const caseDe = (i: number, j: number) => (i + 500) * 1000 + j + 500
 
 /** La pose du second circuit qui laisse le plus de rails du premier à leur place. */
-export function superposer(a: readonly Element[], b: readonly Element[], cat: Catalogue): Superposition {
-  const anciens = rails(a, cat)
+export function superposer(a: readonly Element[], b: readonly Element[], cat: Catalogue, trous: readonly number[] = []): Superposition {
+  const anciens = rails(a, cat, trous)
   const neufs = rails(b, cat)
   const grille = new Map<number, Rail[]>()
   for (const r of anciens) {
@@ -180,10 +180,10 @@ function changerDAppuis(avant: Appui[], apres: Appui[], origine: Pose) {
   return { otes: restants.map(geste('enlever')), mis: nouveaux.map(geste('poser')) }
 }
 
-function gestes(depart: Circuit, arrivee: Circuit, { origine, paires }: Superposition, cat: Catalogue, inv: Inventaire, appuis: Inventaire): Transformation {
+function gestes(depart: Circuit, arrivee: Circuit, { origine, paires }: Superposition, cat: Catalogue, inv: Inventaire, appuis: Inventaire, trous: readonly number[]): Transformation {
   const gardes = paires.map(([i]) => i).sort((a, b) => a - b)
   const restes = paires.map(([, j]) => j).sort((a, b) => a - b)
-  const enlever = rails(depart.elements, cat).map((r) => r.rang).filter((i) => !gardes.includes(i))
+  const enlever = rails(depart.elements, cat, trous).map((r) => r.rang).filter((i) => !gardes.includes(i))
   const n = arrivee.elements.length
   const aMettre = rails(arrivee.elements, cat).map((r) => r.rang).filter((j) => !restes.includes(j))
   // Juste après un rail resté en place : chaque rail posé touche alors un rail déjà là.
@@ -229,10 +229,11 @@ function jumeaux(a: Circuit, b: Circuit, cat: Catalogue): boolean {
  * Parmi les circuits proposés, celui qui garde le plus de rails en place, puis celui qui demande le moins de gestes.
  * Le même dessin que celui qui est monté ne compte pas, ni un montage que la caisse ne permet pas. `null` : aucun ne
  * garde un seul rail. `appuis` : la caisse avec laquelle le guide a réparti les appuis du circuit monté.
+ * `trous` : les rangs des rails introuvables au montage, qui ne sont pas sur le tapis.
  */
-export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue, appuis: Inventaire = inv): Transformation | null {
+export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
   let meilleur: { circuit: Circuit; pose: Superposition; gestes: number } | null = null
-  const anciens = rails(depart.elements, cat)
+  const anciens = rails(depart.elements, cat, trous)
   for (const candidat of candidats) {
     if (jumeaux(depart, candidat, cat)) continue
     for (const elements of variantes(candidat)) {
@@ -242,7 +243,7 @@ export function transformer(depart: Circuit, candidats: readonly Circuit[], inv:
       const espoir = auMieux(anciens, neufs)
       const total = anciens.length + neufs.length
       if (meilleur && (espoir < meilleur.pose.paires.length || (espoir === meilleur.pose.paires.length && total - 2 * espoir >= meilleur.gestes))) continue
-      const pose = superposer(depart.elements, elements, cat)
+      const pose = superposer(depart.elements, elements, cat, trous)
       const garde = pose.paires.length
       if (garde === 0) continue
       const code = encoder({ ...candidat, elements })
@@ -251,7 +252,7 @@ export function transformer(depart: Circuit, candidats: readonly Circuit[], inv:
       if (!meilleur || garde > meilleur.pose.paires.length || (garde === meilleur.pose.paires.length && n < meilleur.gestes)) meilleur = { circuit, pose, gestes: n }
     }
   }
-  return meilleur && gestes(depart, meilleur.circuit, meilleur.pose, cat, inv, appuis)
+  return meilleur && gestes(depart, meilleur.circuit, meilleur.pose, cat, inv, appuis, trous)
 }
 
 /** Le nombre de circuits demandés au solveur : parmi eux se choisit le plus proche. */
@@ -263,12 +264,17 @@ const PROPOSITIONS = 24
  * La caisse compte au moins les rails et les appuis qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
  * `appuis` : la caisse supposée par le guide (le tunnel d'un coffret courant quand rien n'est saisi).
  */
-export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv): Transformation | null {
+export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
   const caisse = { ...inv }
-  for (const [id, n] of [...Object.entries(compter(depart)), ...Object.entries(appuisRequis(depart, cat, appuis))]) caisse[id] = Math.max(caisse[id] ?? 0, n)
+  const surLeTapis: Inventaire = compter(depart)
+  for (const r of trous) {
+    const id = depart.elements[r]?.piece
+    if (id && !dejaPoses(depart.elements).has(r)) surLeTapis[id] = (surLeTapis[id] ?? 0) - 1
+  }
+  for (const [id, n] of [...Object.entries(surLeTapis), ...Object.entries(appuisRequis(depart, cat, appuis))]) caisse[id] = Math.max(caisse[id] ?? 0, n)
   const chercher = (taille?: number) => {
     const lot = proposer(caisse, cat, { ...options, nombre: PROPOSITIONS, taille })
-    return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis)
+    return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis, trous)
   }
   return chercher(nombreDeRails(depart.elements)) ?? chercher()
 }

@@ -37,6 +37,14 @@ describe('le rangement, relu sur l’appareil', () => {
   })
 })
 
+describe('les places restées vides au guide', () => {
+  it('sont gardées avec le rangement, et ce qui est illisible est ignoré', () => {
+    expect(commencerRangement(ovale, ovale.elements, { 'droite-longue': 1 }, [4])?.trous).toEqual([4])
+    expect(assainirRangement({ circuit: 'GGGG', faits: [], trous: [1, 1, -1, 1.5, 12, 'x'] })).toEqual({ circuit: 'GGGG', faits: [], trous: [1] })
+    expect(assainirRangement({ circuit: 'GGGG', faits: [], trous: 'oups' })).toEqual({ circuit: 'GGGG', faits: [] })
+  })
+})
+
 describe('la liste à remettre dans la caisse', () => {
   it('dans l’ordre de « Mes rails », sans les pièces qu’on n’avait pas trouvées', () => {
     expect(aRanger({ tunnel: 1, 'courbe-grande': 8, 'droite-longue': 2, pilier: 1 }, { 'courbe-grande': 1, tunnel: 1 })).toEqual([['droite-longue', 2], ['courbe-grande', 7], ['pilier', 1]])

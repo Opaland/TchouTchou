@@ -77,7 +77,7 @@ interface Etat extends Donnees {
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
   /** `sorti` : au bout du guide, les rails vraiment posés et les pièces introuvables, pour le rangement. */
-  marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire }) => void
+  marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire; trous?: number[] }) => void
   retirerMonte: (c: Circuit) => void
   annulerMarquage: () => void
   annuler: () => void
@@ -221,7 +221,7 @@ interface Etat extends Donnees {
   noterMontage: (c: Circuit, etape: number, absentes: number[], adapte?: Element[], appuis?: Pick<Avancement, 'appui' | 'sansAppui'>) => void
   oublierMontage: () => void
   /** Le guide est fini sans que rien ne se marque (« Jeu tranquille ») : le rangement repart de zéro, avec les rails vraiment posés et les pièces introuvables. */
-  preparerRangement: (c: Circuit, elements: Element[], manque: Inventaire) => void
+  preparerRangement: (c: Circuit, elements: Element[], manque: Inventaire, trous?: number[]) => void
   /** Retient ce qui est déjà remis dans la caisse ; `null` : tout est rangé. La caisse, elle, ne change jamais. */
   noterRangement: (r: Rangement | null) => void
   /** Les décors posés à la main sur ce circuit. */
@@ -631,7 +631,7 @@ export const useMagasin = create<Etat>()(
           const favoris = marquer(base.favoris, c, Date.now())
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
           // Un nouveau montage : le rangement de ce circuit repart de zéro, avec ce que le guide sait des pièces sorties.
-          const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque) : rangementDe(s.rangement, c) ? null : s.rangement
+          const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque, sorti.trous) : rangementDe(s.rangement, c) ? null : s.rangement
           if (favoris === base.favoris) return { rangement, marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
@@ -992,7 +992,7 @@ export const useMagasin = create<Etat>()(
           rangement: rangementDe(s.rangement, c)?.fini ? null : s.rangement,
         })),
       oublierMontage: () => set({ montage: null }),
-      preparerRangement: (c, elements, manque) => set({ rangement: commencerRangement(c, elements, manque) }),
+      preparerRangement: (c, elements, manque, trous) => set({ rangement: commencerRangement(c, elements, manque, trous) }),
       noterRangement: (rangement) => set({ rangement }),
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),

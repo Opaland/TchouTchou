@@ -152,7 +152,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   const manquants = Object.values(manque).reduce((s, n) => s + n, 0)
   // « Jeu tranquille » : pas de « On l'a monté ! » pour noter ce qui est sorti. Le guide fini le fait, sans rien marquer.
   const tranquille = useJeuTranquille()
-  const preparer = useEffectEvent(() => preparerRangement(circuit, elements, manque))
+  const preparer = useEffectEvent(() => preparerRangement(circuit, elements, manque, absentes))
   // Revenu en arrière sans avoir rien rangé : le circuit n'est plus entier, son rangement attend le prochain bout du guide.
   const prepare = useRef(false)
   const reprendre = useEffectEvent(() => rangementDe(rangement, circuit)?.faits.length === 0 && noterRangement(null))
@@ -503,7 +503,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
                   if (vientDEtreMarque || garde.tropTot(e.timeStamp)) return
                   dernierMarquage.current = e.timeStamp
                   hautDuBouton.current = e.currentTarget.getBoundingClientRect().top
-                  marquerMonte(circuit, { elements, manque })
+                  marquerMonte(circuit, { elements, manque, trous: absentes })
                 }}
               >
                 <Icone nom={vientDEtreMarque ? 'pose' : 'drapeau'} />

@@ -29,6 +29,8 @@ export interface Demande {
   transforme?: Circuit
   /** Avec `transforme` : la caisse avec laquelle le guide a réparti les appuis. */
   appuis?: Inventaire
+  /** Avec `transforme` : les rangs des rails introuvables au montage. */
+  trous?: number[]
 }
 
 export interface Reponse {
@@ -38,10 +40,10 @@ export interface Reponse {
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {
-  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis } = e.data
+  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis, trous } = e.data
   const cat = indexer(catalogue(cotes))
   const resultat = transforme
-    ? chercherTransformation(transforme, inventaire, cat, options, appuis)
+    ? chercherTransformation(transforme, inventaire, cat, options, appuis, trous)
     : surprise
     ? surprendre(inventaire, cat, options)
     : jour !== undefined

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
+import { compter, nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
 import { decoder, encoder } from '../../src/domaine/partage'
 import { proposer } from '../../src/domaine/solveur'
 import { signature } from '../../src/domaine/signature'
@@ -122,6 +122,19 @@ describe('chercher la transformation dans la caisse', () => {
     const banni = signature(premier.circuit)
     const t = chercherTransformation(depart!.circuit, inv, cat, { ...options, ecartes: [banni] })
     expect(t && signature(t.circuit)).not.toBe(banni)
+  })
+
+  it('un rail introuvable au montage n’est ni laissé en place, ni à enlever, ni recompté dans la caisse', () => {
+    const entier = chercherTransformation(depart!.circuit, inv, cat, options)!
+    const trou = entier.gardes[0]!
+    const piece = depart!.circuit.elements[trou]!.piece
+    // La caisse n'a que ce qui est sur le tapis, et ce qui manque n'y est pas.
+    const maigre = { ...inv, [piece]: compter(depart!.circuit)[piece]! - 1 }
+    const t = chercherTransformation(depart!.circuit, maigre, cat, options, maigre, [trou])!
+    expect(t.gardes).not.toContain(trou)
+    expect(t.enlever).not.toContain(trou)
+    expect(t.gardes.length + t.enlever.length).toBe(nombreDeRails(depart!.circuit.elements) - 1)
+    expect(compter(t.circuit)[piece] ?? 0).toBeLessThanOrEqual(maigre[piece]!)
   })
 
   it('se passe de la taille quand aucun circuit de cette taille ne convient', () => {

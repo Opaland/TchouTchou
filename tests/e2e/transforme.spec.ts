@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, remplirCaisse } from './entree'
+import { arriver, jeNeLaTrouvePas, remplirCaisse } from './entree'
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
 const images = process.env.IMAGES_TRANSFORME
@@ -160,3 +160,32 @@ for (const [largeur, hauteur] of [[320, 568], [700, 390], [390, 700]] as const) 
     }
   })
 }
+
+test('un rail introuvable au montage n’est pas compté comme posé sur le tapis', async ({ page }) => {
+  await arriver(page)
+  await remplirCaisse(page)
+  await page.goto('/#circuit=GGGGLGGGGL&nom=Essai')
+  await page.reload()
+  await bouton(page, 'Monter ce circuit').click()
+  const pose = bouton(page, 'Pièce posée')
+  const suite = async () => {
+    await expect(pose).not.toHaveAttribute('aria-disabled', 'true')
+  }
+  await suite()
+  await jeNeLaTrouvePas(page)
+  for (let i = 2; i <= 10; i++) {
+    await expect(page.locator('.montage .etape .rang')).toHaveText(`Pièce ${i} sur 10`)
+    await suite()
+    await pose.click()
+  }
+  await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')
+  await bouton(page, 'On l’a monté !').click()
+  // Un double appui sur « On l’a monté ! » ne choisit pas la suite : on attend, comme une main.
+  await page.waitForTimeout(1500)
+  await bouton(page, 'Transforme-le').click()
+  const resume = page.locator('.transforme .consigne')
+  await expect(resume).toHaveText(/^Laisse \d+\srails? en place/)
+  const [gardes, enleves] = (await resume.textContent())!.match(/\d+/g)!.map(Number) as [number, number]
+  // Neuf rails sur le tapis, pas dix : la place restée vide ne se laisse ni ne s'enlève.
+  expect(gardes + enleves).toBe(9)
+})

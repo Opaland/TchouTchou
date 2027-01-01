@@ -44,7 +44,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     // Une pièce introuvable au montage ne se redemande pas.
     for (const [id, n] of Object.entries(rangement?.manque ?? {})) if (stock[id] !== undefined) stock[id] = Math.max(0, stock[id] - n)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
-    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse } satisfies Demande
+    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous } satisfies Demande
   })
   useEffect(() => {
     let ouvrier: Worker | null = null
@@ -53,7 +53,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
       ouvrier?.terminate()
       if (!parti) setTrouve(t)
     }
-    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis))
+    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous))
     try {
       ouvrier = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
       ouvrier.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Transformation | null)
