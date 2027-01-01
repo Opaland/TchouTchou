@@ -149,3 +149,13 @@ for (const [nom, width, height] of [['320', 320, 568], ['390', 390, 700], ['couc
     expect((await page.locator('.casse-tete-tapis').boundingBox())!.height).toBeGreaterThanOrEqual(120)
   })
 }
+
+test('casse-tête : les rails en main ne ressemblent pas aux boutons', async ({ page }) => {
+  await ouvrir(page)
+  await page.getByRole('button', { name: '4 rails à trouver' }).click()
+  const fond = (ou: string) => page.locator(ou).first().evaluate((e) => getComputedStyle(e).backgroundColor)
+  // Les boutons portent leur dessin sur une tuile verte ; ce qu’on a en main est posé à nu dans un plateau en pointillé.
+  expect(await fond('.casse-tete-pile .picto')).toBe('rgba(0, 0, 0, 0)')
+  expect(await fond('.casse-tete-rails .picto')).not.toBe('rgba(0, 0, 0, 0)')
+  await expect(page.locator('.casse-tete-pile')).toHaveCSS('border-top-style', 'dashed')
+})
