@@ -215,6 +215,8 @@ interface Etat extends Donnees {
    * `quoi` : le nom du geste pour l'annuler, quand c'est « Finir tout seul » qui pose.
    */
   poser: (pieces: Element[], apres?: number, quoi?: Quoi) => void
+  /** Met ces pièces à la place de `combien` rails à partir de `debut` (« Remplacer par… »). */
+  remplacer: (debut: number, combien: number, pieces: Element[]) => void
   /** Enlève un rail au milieu, avec son jumeau s'il est d'une paire. */
   enleverRail: (rang: number) => void
   /** Retire la dernière pièce, ou les `combien` dernières. */
@@ -960,6 +962,12 @@ export const useMagasin = create<Etat>()(
           if (b.elements.length + pieces.length > MAX_PIECES_ATELIER) return {}
           const rail = apres ?? b.elements.length - 1
           return geste(s, inserer(b.elements, rail, pieces), quoi, rangApres(b.elements, rail))
+        }),
+      remplacer: (debut, combien, pieces) =>
+        set((s) => {
+          const avant = s.brouillon?.elements
+          if (!avant || avant.length - combien + pieces.length > MAX_PIECES_ATELIER) return {}
+          return geste(s, [...avant.slice(0, debut), ...pieces, ...avant.slice(debut + combien)], 'remplace', debut)
         }),
       enleverRail: (rang) =>
         set((s) => {

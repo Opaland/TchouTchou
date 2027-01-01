@@ -14,6 +14,8 @@ import { ATELIER, brouillonEnCours, decorsEmportes, useMagasin } from '../etat/m
 import { decorsDu, direSansPlace } from '../domaine/decor-suit'
 import { AidesAtelier, ColonneAtelier, DessinTrou, usePlaceDesAides } from './AidesAtelier'
 import { BoucherTrou } from './BoucherTrou'
+import { RemplacerRail } from './RemplacerRail'
+import { remplacements, type Remplacement } from '../domaine/remplacer'
 import { BoutonCadran, PourquoiCaFerme } from './Cadran'
 import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
@@ -77,7 +79,7 @@ const GEL_MAX = 2500
 
 /** L'atelier : on pose les rails un par un, et la boucle se dessine en direct. */
 export function Atelier() {
-  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, enleverRail, effacerBrouillon, reprendreBrouillon, historique, rejouerGeste, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
+  const { cotes, inventaire, brouillon, brouillonAvant, ouvert, poser, retirer, remplacer, enleverRail, effacerBrouillon, reprendreBrouillon, historique, rejouerGeste, nommerBrouillon, garderBrouillon, fermerAtelier, marquage, noterDefi, defis } =
     useMagasin()
   // Le bouton « retour » du téléphone quitte l'atelier ; le circuit en cours y reste gardé.
   useRetour(true, fermerAtelier)
@@ -114,7 +116,7 @@ export function Atelier() {
   const [ajoutees, setAjoutees] = useState(0)
   const [cherche, setCherche] = useState(false)
   // Une aide ouverte prend la place de la palette ; le « retour » du téléphone la referme.
-  const [panneau, setPanneau] = useState<'trou' | 'tour' | null>(null)
+  const [panneau, setPanneau] = useState<'trou' | 'tour' | 'remplacer' | null>(null)
   const place = usePlaceDesAides(maison.length > 0)
   const cadranSeul = place === 'cadran'
   const aidesEnColonne = place === 'cadran' ? 1 : place
@@ -248,6 +250,19 @@ export function Atelier() {
           if (rang !== null) choisir(rang)
           else if (trouOuvrable && dansLeTrou(elements, cat, ou, 22 * mmParPx)) setPanneau('trou')
         }
+  // Sur une boucle fermée, la droite choisie s'échange sans la rouvrir (issue 67).
+  const propositions = useMemo(
+    () => (ferme && !defi && choisi !== null && choisi >= 0 ? remplacements(elements, choisi, cat, caisse.inventaire, cotes.largeur) : []),
+    [ferme, defi, choisi, elements, cat, caisse, cotes.largeur],
+  )
+  const echanger = (r: Remplacement) => {
+    agir(() => {
+      remplacer(r.debut, r.combien, r.pieces)
+      setVise(r.debut + r.pieces.length - 1)
+    })
+    clac()
+    if (r.pont) setReponse({ texte: typo('Un pont ! Cale-le : il bouge.'), echec: false })
+  }
   const enleverIci = (rang: number) => {
     const reste = enlever(elements, rang)
     enleverRail(rang)
@@ -572,6 +587,8 @@ export function Atelier() {
 
       {panneau === 'trou' && etat.etat === 'ouvert' ? (
         <BoucherTrou elements={elements} etat={etat} inventaire={caisse.inventaire} cat={cat} cotes={cotes} fermer={fermerPanneau} choisir={(suite) => agir(() => conclure(suite, 'raccord'))} />
+      ) : panneau === 'remplacer' && propositions.length > 0 ? (
+        <RemplacerRail propositions={propositions} choisir={echanger} fermer={fermerPanneau} />
       ) : panneau === 'tour' ? (
         <PourquoiCaFerme elements={elements} cat={cat} fermer={fermerPanneau} />
       ) : (
@@ -671,6 +688,13 @@ export function Atelier() {
                 <Icone nom="suivant" />
               </button>
             </div>
+            {/* Après les flèches : il vient et s'en va d'un rail à l'autre sans rien déplacer sous le doigt. */}
+            {propositions.length > 0 && (
+              <button type="button" className="bouton" data-aide="remplacer" onClick={() => agir(() => setPanneau('remplacer'))}>
+                <Icone nom="deplacer" />
+                {typo('Remplacer par…')}
+              </button>
+            )}
           </>
         ) : (
           <>
