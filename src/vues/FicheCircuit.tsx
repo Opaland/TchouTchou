@@ -579,7 +579,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
-      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={aUnTour(suivi, cat)} />}
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} suivi={suivi} cat={cat} choisir={setSuite} sansDepot={aUnTour(suivi, cat)} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">
