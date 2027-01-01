@@ -56,3 +56,11 @@ test('pas dans un défi : il a ses propres règles', async ({ page }) => {
   await ouvrir(page, { defi: 'virages' })
   await expect(bouton(page, 'Remplacer par…')).toHaveCount(0)
 })
+
+test('après le choix, le focus revient dans l’atelier, jamais au corps de la page', async ({ page }) => {
+  await ouvrir(page)
+  await bouton(page, 'Remplacer par…').click()
+  await choix(page).filter({ hasText: 'Un pont' }).press('Enter')
+  await expect(etat(page)).toContainText('Un pont !')
+  await expect(page.locator('.atelier [data-aide="remplacer"], .atelier button:has-text("Rail d’avant")').and(page.locator(':focus'))).toHaveCount(1)
+})

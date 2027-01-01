@@ -261,6 +261,8 @@ export function Atelier() {
       setVise(r.debut + r.pieces.length - 1)
     })
     clac()
+    // Le panneau disparaît avec le bouton touché : le focus revient à « Remplacer par… », ou à son voisin s'il n'y est plus.
+    requestAnimationFrame(() => (page.current?.querySelector<HTMLElement>('[data-aide="remplacer"]') ?? boutonAvant.current)?.focus({ preventScroll: true }))
     if (r.pont) setReponse({ texte: typo('Un pont ! Cale-le : il bouge.'), echec: false })
   }
   const enleverIci = (rang: number) => {
