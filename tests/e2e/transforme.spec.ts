@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, jeNeLaTrouvePas, remplirCaisse } from './entree'
+import { arriver, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
 const images = process.env.IMAGES_TRANSFORME
@@ -171,6 +171,7 @@ test('un rail introuvable au montage n’est pas compté comme posé sur le tapi
   await page.goto('/#circuit=GGGGLGGGGL&nom=Essai')
   await page.reload()
   await bouton(page, 'Monter ce circuit').click()
+  await passerLePlateau(page)
   const pose = bouton(page, 'Pièce posée')
   const suite = async () => {
     await expect(pose).not.toHaveAttribute('aria-disabled', 'true')
