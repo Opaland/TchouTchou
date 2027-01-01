@@ -1,10 +1,11 @@
 /**
  * La voie de garage (issue 84) : des rails posés à la sortie libre d'un aiguillage, qui ne reviennent pas. Faute de
  * butoir dans « Mes rails », elle finit par une rampe qui monte, portée par un pilier ou un tunnel libre : on gare les
- * wagons sur la droite d'avant. Rien n'est gardé sur l'appareil, elle se déduit du circuit et de ce qui reste.
+ * wagons sur la droite d'avant. Elle ne part que d'un aiguillage au sol, et tient dans la pièce avec le circuit. Rien n'est gardé sur l'appareil, elle se déduit du circuit et de ce qui reste.
  */
-import { avancer, avancerPartiel, echantillonner, longueurElement, tracer, type Catalogue, type Circuit, type Element, type Point, type Pose } from './circuit'
+import { avancer, avancerPartiel, echantillonner, longueurElement, etage, tracer, type Catalogue, type Circuit, type Element, type Point, type Pose } from './circuit'
 import { branches } from './decor'
+import { placer, type Piece } from './piece'
 import type { Inventaire } from './pieces'
 
 export const AIGUILLAGES = ['aiguillage-gauche', 'aiguillage-droit'] as const
@@ -50,9 +51,10 @@ const touche = (p: Point, autres: readonly Point[], largeur: number) => autres.s
 
 /**
  * La plus longue voie de garage que ce circuit accepte avec les rails qui restent, ou `null`. Calcul borné : deux
- * longueurs de droite, avec ou sans courbe, par aiguillage.
+ * longueurs de droite, avec ou sans courbe, par aiguillage. Avec `piece`, le circuit et sa voie y tiennent ensemble,
+ * entre les murs et autour des meubles.
  */
-export function voieDeGarage(c: Circuit, cat: Catalogue, reste: Inventaire, largeur = 40): VoieDeGarage | null {
+export function voieDeGarage(c: Circuit, cat: Catalogue, reste: Inventaire, largeur = 40, piece?: Piece): VoieDeGarage | null {
   const appui = a(reste, 'pilier') ? 'pilier' : a(reste, 'tunnel') ? 'tunnel' : null
   if (!appui || !a(reste, 'rampe') || !DROITES.some((id) => a(reste, id))) return null
   const { poses } = tracer(c, cat)
@@ -63,6 +65,8 @@ export function voieDeGarage(c: Circuit, cat: Catalogue, reste: Inventaire, larg
   for (const [i, el] of c.elements.entries()) {
     const habit = cat.get(el.piece)?.habit
     if (habit !== 'aiguillage-gauche' && habit !== 'aiguillage-droit') continue
+    // Plus haut, la voie partirait en l'air, sur des piliers qu'on ne compte pas.
+    if (etage(poses[i]!.z, cat) !== 0) continue
     const vers = habit === 'aiguillage-gauche' ? (1 as const) : (-1 as const)
     const depart = avancer(poses[i]!, { piece: 'courbe-grande', sens: vers }, cat)
     const autres = [...voie, ...fourches.filter((p) => p.element !== i)]
@@ -76,6 +80,7 @@ export function voieDeGarage(c: Circuit, cat: Catalogue, reste: Inventaire, larg
         const elements: Element[] = [...(redresse ? [{ piece: 'courbe-grande', sens: -vers as 1 | -1 }] : []), { piece: droite }, { piece: 'rampe', sens: 1 }]
         const { points, fin } = peindre(depart, elements, cat, pas)
         if (points.some((p) => touche(p, autres, largeur))) continue
+        if (piece && !placer(c, cat, piece, largeur, undefined, [...fourches.filter((p) => p.element === i), ...points])) continue
         const besoin: Inventaire = { [appui]: 1 }
         for (const e of elements) besoin[e.piece] = (besoin[e.piece] ?? 0) + 1
         return { aiguillage: i, cote: vers === 1 ? 'gauche' : 'droite', elements, appui, besoin, depart, fin, points }

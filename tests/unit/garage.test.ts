@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Circuit, Element } from '../../src/domaine/circuit'
 import { garagePossible, voieDeGarage } from '../../src/domaine/garage'
+import { emprise } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 import { proposer } from '../../src/domaine/solveur'
 import { restantes, TOLERANCE_DEFAUT, valider } from '../../src/domaine/validation'
@@ -44,6 +45,30 @@ describe('voie de garage (issue 84)', () => {
     expect(voieDeGarage(ovale('droite-courte'), cat, RESTE)).toBeNull()
     // À gauche d’un petit ovale qui tourne à gauche : la branche rentre à l’intérieur, où il n’y a pas la place.
     expect(voieDeGarage(ovale('aiguillage-gauche'), cat, RESTE)).toBeNull()
+  })
+
+  it('un aiguillage en hauteur ne porte pas de voie de garage : elle serait en l’air, sur un seul pilier compté', () => {
+    const haut: Circuit = { id: 'h', nom: 'h', elements: [{ piece: 'rampe', sens: 1 }, { piece: 'aiguillage-droit' }, { piece: 'rampe', sens: -1 }, ...virages, { piece: 'droite-longue' }, { piece: 'droite-longue' }, { piece: 'droite-longue' }, ...virages] }
+    expect(voieDeGarage(haut, cat, RESTE)).toBeNull()
+  })
+
+  describe('avec « Ma pièce »', () => {
+    const c = ovale('aiguillage-droit')
+    const e = emprise(c, cat)
+    // Juste la place du circuit, sans rien autour.
+    const juste = { largeur: Math.ceil(e.largeur) + 20, profondeur: Math.ceil(e.profondeur) + 20 }
+
+    it('la voie qui sortirait des murs n’est pas proposée', () => {
+      expect(voieDeGarage(c, cat, RESTE, 40, { largeur: 6000, profondeur: 6000, meubles: [] })).not.toBeNull()
+      expect(voieDeGarage(c, cat, RESTE, 40, { ...juste, meubles: [] })).toBeNull()
+    })
+
+    it('ni celle qui traverserait un meuble', () => {
+      const meuble = (id: string, x: number, y: number, largeur: number, profondeur: number) => ({ id, genre: 'autre' as const, x, y, largeur, profondeur })
+      // Un coin libre de la taille du circuit, des meubles partout ailleurs.
+      const meubles = [meuble('m1', juste.largeur, 0, 6000 - juste.largeur, 6000), meuble('m2', 0, juste.profondeur, juste.largeur, 6000 - juste.profondeur)]
+      expect(voieDeGarage(c, cat, RESTE, 40, { largeur: 6000, profondeur: 6000, meubles })).toBeNull()
+    })
   })
 
   it('la caisse : un aiguillage, une rampe, une droite et de quoi porter la rampe', () => {

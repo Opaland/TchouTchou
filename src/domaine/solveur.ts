@@ -483,7 +483,7 @@ function proposerAvecGarage(inv: Inventaire, cat: Catalogue, opt: OptionsSolveur
     const voulu = { ...opt.voulu, [aiguillage]: Math.max(1, opt.voulu?.[aiguillage] ?? 0) }
     for (const p of proposer(libre, cat, { ...opt, garage: false, voulu })) {
       const restent = restantes(p.circuit, cat, inv, Math.max(1, voulu['tunnel'] ?? 0))
-      if (lot.length >= opt.nombre || lot.some((q) => q.circuit.id === p.circuit.id) || !voieDeGarage(p.circuit, cat, restent, opt.largeur)) continue
+      if (lot.length >= opt.nombre || lot.some((q) => q.circuit.id === p.circuit.id) || !voieDeGarage(p.circuit, cat, restent, opt.largeur, opt.piece)) continue
       lot.push({ ...p, restantes: restent })
     }
   }

@@ -318,7 +318,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const sansPlaceDansLaPiece = piece !== null && !poseDe(suivi, cat, piece, cotes.largeur, circuit).pose
   const hauteurPlan = hauteurDuPlan({ piece: piece !== null, alerte: manque || infos.defauts.length > 0 || sansPlaceDansLaPiece, compte: caisseConnue && compteAussi })
   // Avec ce qui reste de la caisse : rien à garder, elle se redit à chaque ouverture.
-  const garage = useMemo(() => (caisseConnue && infos.defauts.length === 0 ? voieDeGarage(suivi, cat, resteLibre, cotes.largeur) : null), [caisseConnue, infos.defauts, suivi, cat, resteLibre, cotes.largeur])
+  const garage = useMemo(() => (caisseConnue && infos.defauts.length === 0 ? voieDeGarage(suivi, cat, resteLibre, cotes.largeur, piece ?? undefined) : null), [caisseConnue, infos.defauts, suivi, cat, resteLibre, cotes.largeur, piece])
   const imprime = usePlanImprime({ circuit: suivi, origine: circuit, cat, largeur: cotes.largeur, tunnel: abris, decors, hauteur: hauteurPlan })
   const appliquer = (elements: Element[] | null) => {
     retenirEchange(circuit, elements)
