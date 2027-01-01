@@ -1,4 +1,5 @@
 import { aSortir, tunnelsPoses } from '../domaine/validation'
+import { ReperProfil } from './Profils'
 import { Coeur } from './Coeur'
 import { useRetour } from '../etat/retour'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
@@ -445,6 +446,7 @@ export function Idees() {
 
   return (
     <section className="page ecran-idees">
+      <ReperProfil />
       <h1 ref={titre} tabIndex={-1}>
         Idées de circuits
       </h1>

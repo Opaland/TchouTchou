@@ -49,9 +49,9 @@ for (const [nom, taille] of [['droit', { width: 320, height: 568 }], ['couche', 
     await page.screenshot({ path: info.outputPath(`profils-mes-circuits-${nom}.png`) })
     // Vert n'en veut plus : la carte reste sous le doigt, et Rose la garde.
     await deuxAppuis(coeur(page, 'Le rond'))
-    await expect(coeur(page, 'Le rond')).toHaveAttribute('aria-pressed', 'false')
+    await expect(coeur(page, 'Le rond')).toHaveAttribute('data-garde', 'false')
     await rose.click()
-    await expect(coeur(page, 'Le rond')).toHaveAttribute('aria-pressed', 'true')
+    await expect(coeur(page, 'Le rond')).toHaveAttribute('data-garde', 'true')
     await vert.click()
     await expect(carte(page, 'Le rond')).toHaveCount(0)
     await expect(carte(page, 'L’ovale')).toBeVisible()
@@ -81,4 +81,54 @@ test('« Tout remettre à neuf » annonce les profils, et les rend', async ({ pa
   await page.getByRole('button', { name: 'Tout remettre comme avant' }).click()
   await menu(page, 'Mes circuits')
   await expect(qui(page).getByRole('button', { name: 'Rose' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('là où l’on garde un circuit, une pastille dit quel profil est actif et mène au choix', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await arriverAvec(page, { ...ETAT, profils: ['vert', 'rose'], profil: 'rose' })
+  const pastille = page.getByRole('button', { name: 'Profil actif : Rose. Changer de profil' })
+  const auChoix = async () => {
+    await expect(page.getByRole('heading', { level: 1, name: 'Mes circuits' })).toBeVisible()
+    await expect(qui(page).getByRole('button', { name: 'Rose' })).toHaveAttribute('aria-pressed', 'true')
+    // Sur « Mes circuits », les locomotives le disent déjà.
+    await expect(pastille).toHaveCount(0)
+  }
+  const regarder = async (ecran: string) => {
+    await expect(pastille).toBeInViewport({ ratio: 1 })
+    const boite = (await pastille.boundingBox())!
+    expect(Math.min(boite.width, boite.height)).toBeGreaterThanOrEqual(44)
+    expect(await large(page)).toBeLessThanOrEqual(0)
+    // En haut à droite de l'écran, ou sur la ligne de « Sortir » : jamais seule sur une ligne, ni sur un texte.
+    const titre = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+    if (ecran !== 'atelier') expect(boite.x).toBeGreaterThan(200)
+    expect(boite.y).toBeLessThan(titre.y)
+    for (const texte of [page.getByRole('heading', { level: 1 }), page.locator('main .retour')]) {
+      if ((await texte.count()) === 0) continue
+      const t = (await texte.first().boundingBox())!
+      expect(t.x + t.width <= boite.x || t.x >= boite.x + boite.width || t.y >= boite.y + boite.height || t.y + t.height <= boite.y).toBe(true)
+    }
+    await page.screenshot({ path: info.outputPath(`pastille-${ecran}.png`) })
+  }
+  await menu(page, 'Idées')
+  await regarder('idees')
+  await pastille.click()
+  await auChoix()
+
+  await carte(page, 'Le rond').click()
+  await regarder('fiche')
+  await pastille.click()
+  await auChoix()
+
+  await menu(page, 'Idées')
+  await page.getByRole('button', { name: 'Inventer un circuit' }).first().click()
+  await regarder('atelier')
+  await pastille.click()
+  await auChoix()
+})
+
+test('sans profil actif, pas de pastille', async ({ page }) => {
+  await arriverAvec(page, { ...ETAT, profils: ['vert', 'rose'], profil: null })
+  await menu(page, 'Idées')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Profil actif/ })).toHaveCount(0)
 })

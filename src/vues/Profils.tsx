@@ -1,6 +1,7 @@
 import '../styles/profils.css'
 import { COULEURS, type CouleurProfil } from '../domaine/profils'
 import { useMagasin } from '../etat/magasin'
+import { oublierPlace } from '../etat/place'
 import { DessinLoco } from './DessinLoco'
 import { typo } from './typo'
 
@@ -30,6 +31,31 @@ export function QuiJoue() {
         Tout le monde
       </button>
     </div>
+  )
+}
+
+/**
+ * Là où l'on garde un circuit, hors de « Mes circuits » : la pastille du profil qui joue, qui reste d'une visite à l'autre.
+ * La toucher mène au choix. Rien pour « Tout le monde ». `avant` : refermer ce qui ne se referme pas tout seul.
+ */
+export function ReperProfil({ avant }: { avant?: () => void }) {
+  const { profil, aller } = useMagasin()
+  const couleur = COULEURS.find((c) => c.id === profil)
+  if (!couleur) return null
+  return (
+    <button
+      type="button"
+      className="repere-profil"
+      aria-label={`Profil actif : ${couleur.nom}. Changer de profil`}
+      onClick={() => {
+        avant?.()
+        // Le choix est en haut de la liste : on n'y revient pas à la place d'avant.
+        oublierPlace()
+        aller('favoris')
+      }}
+    >
+      <span style={{ background: couleur.teinte }} />
+    </button>
   )
 }
 

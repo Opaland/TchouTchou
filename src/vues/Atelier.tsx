@@ -1,4 +1,5 @@
 import { useRetour } from '../etat/retour'
+import { ReperProfil } from './Profils'
 import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui'
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -490,6 +491,7 @@ export function Atelier() {
           <Icone nom="retour" />
           {ouvert ? 'Retour au circuit' : defis ? 'Retour aux défis' : 'Sortir de l’atelier'}
         </button>
+        <ReperProfil avant={fermerAtelier} />
         <h1 className={defi ? 'titre-defi' : undefined}>
           {defi && (
             // La règle reste sous les yeux, même pour qui ne lit pas.
