@@ -104,3 +104,25 @@ test('Réglages à 320 : « Revenir au circuit en bois » s’atteint du haut de
   await expect(titre).toBeFocused()
   await expect(page.getByRole('checkbox', { name: 'Vues en relief (3D)' })).toBeInViewport()
 })
+
+test('à trois au guide à 320 : un long prénom reste à 13 px au moins, sur une ligne (issue 1118)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await arriverAvec(page, ETAT)
+  await ouvrirLeRond(page)
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await passerLePlateau(page)
+  await page.getByText('Monter à deux ou à trois').click()
+  await page.getByLabel('Premier prénom').fill('Marguerite M')
+  await page.getByLabel('Deuxième prénom').fill('Maximilienne')
+  await page.getByLabel(/Troisième prénom/).fill('Wolfgang-Max')
+  await page.getByRole('button', { name: 'Jouer les rôles' }).click()
+  const prenoms = page.locator('.equipe strong')
+  await expect(prenoms).toHaveCount(3)
+  await page.screenshot({ path: info.outputPath('equipe.png') })
+  for (const p of await prenoms.all()) {
+    const m = await p.evaluate((e) => ({ taille: parseFloat(getComputedStyle(e).fontSize), hauteur: e.getBoundingClientRect().height }))
+    expect(m.taille).toBeGreaterThanOrEqual(13)
+    expect(m.hauteur).toBeLessThan(m.taille * 2)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})

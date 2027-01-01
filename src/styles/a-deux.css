@@ -3,12 +3,17 @@
 .equipe li { container-type: inline-size; display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .equipe .icone { width: 1.6rem; height: 1.6rem; }
 /* Suit la largeur de sa colonne : un prénom de douze lettres, même espacées (« Lecture confortable »), tient sur une ligne. */
-.equipe strong { font-size: min(clamp(0.7rem, 4vw, 1.05rem), 100cqi / (var(--lettres) * 0.6)); letter-spacing: normal; }
+.equipe strong { font-size: min(clamp(0.7rem, 4.2vw, 1.05rem), 100cqi / (var(--lettres) * 0.55)); letter-spacing: normal; }
 /* À texte doublé, les colonnes restent côte à côte (issue 1091) : le rôle grandit tant que son plus long mot tient. */
 .equipe span { font-size: min(clamp(0.65rem, 3.6vw, 0.9rem), 100cqi / 6.5); font-weight: 700; }
 .equipe small { font-size: 0.8rem; color: var(--sourd); }
 /* Petit écran : le dessin, le prénom et le rôle suffisent ; ce que fait le rôle reste lu par un lecteur d'écran. */
 @media (max-width: 26rem) { .equipe small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* À 320 px, les trois colonnes prennent aussi une part des marges : un prénom long y reste lisible (issue 1118). */
+@media (max-width: 22rem) {
+  .equipe { gap: 0.2rem; margin-inline: -0.5rem; }
+  .equipe li { padding-inline: 0; }
+}
 /* Le plan cède la place à l'équipe : « Pièce posée » reste sous le doigt. */
 .montage:has(.equipe):not(:has(.bilan)) .tapis { height: min(24dvh, 24rem); }
 
