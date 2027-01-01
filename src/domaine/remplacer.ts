@@ -23,6 +23,14 @@ export interface Remplacement {
   pont: boolean
 }
 
+/** Les rails qui partent, dits depuis celui que le plan surligne (`bloc` : son début et sa fin, exclue). */
+export function aLaPlaceDe({ debut, combien }: Pick<Remplacement, 'debut' | 'combien'>, [de, a]: readonly [number, number]): string {
+  const choisi = a - de > 1 ? `ces ${a - de} rails` : 'ce rail'
+  const voisins = (n: number, nom: string) => (n > 1 ? `des ${n} ${nom}s` : n === 1 ? `du ${nom}` : '')
+  const autres = [voisins(de - debut, 'précédent'), voisins(debut + combien - a, 'suivant')].filter(Boolean)
+  return `à la place de ${choisi}${autres.length > 1 ? `, ${autres.join(' et ')}` : autres.map((v) => ` et ${v}`).join('')}`
+}
+
 /** Au-delà, un enfant ne choisit plus. */
 export const PROPOSITIONS_MAX = 4
 /** Écart de longueur entre une rampe et la droite qu'elle remplace, que les joints absorbent. */

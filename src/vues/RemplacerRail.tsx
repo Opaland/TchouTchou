@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Remplacement } from '../domaine/remplacer'
+import { aLaPlaceDe, type Remplacement } from '../domaine/remplacer'
 import { Icone } from './Icone'
 import { Picto } from './Picto'
 import { direRails } from './rails'
@@ -8,12 +8,14 @@ import '../styles/remplacer.css'
 
 interface Props {
   propositions: Remplacement[]
+  /** Le rail surligné sur le plan : son début et sa fin, exclue. */
+  bloc: readonly [number, number]
   choisir: (r: Remplacement) => void
   fermer: () => void
 }
 
 /** « Remplace ce rail par… » (issue 67) : les échanges qui laissent la boucle fermée, avec la caisse. */
-export function RemplacerRail({ propositions, choisir, fermer }: Props) {
+export function RemplacerRail({ propositions, bloc, choisir, fermer }: Props) {
   const titre = useRef<HTMLHeadingElement>(null)
   useEffect(() => titre.current?.focus(), [])
   return (
@@ -31,7 +33,7 @@ export function RemplacerRail({ propositions, choisir, fermer }: Props) {
                 ))}
               </span>
               <strong>{r.pont ? 'Un pont' : direRails(r.pieces)}</strong>
-              <span>{`à la place de ${r.combien > 1 ? `${r.combien} rails` : 'ce rail'}`}</span>
+              <span>{aLaPlaceDe(r, bloc)}</span>
             </button>
           </li>
         ))}

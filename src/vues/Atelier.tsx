@@ -589,8 +589,8 @@ export function Atelier() {
 
       {panneau === 'trou' && etat.etat === 'ouvert' ? (
         <BoucherTrou elements={elements} etat={etat} inventaire={caisse.inventaire} cat={cat} cotes={cotes} fermer={fermerPanneau} choisir={(suite) => agir(() => conclure(suite, 'raccord'))} />
-      ) : panneau === 'remplacer' && propositions.length > 0 ? (
-        <RemplacerRail propositions={propositions} choisir={echanger} fermer={fermerPanneau} />
+      ) : panneau === 'remplacer' && propositions.length > 0 && railChoisi ? (
+        <RemplacerRail propositions={propositions} bloc={railChoisi} choisir={echanger} fermer={fermerPanneau} />
       ) : panneau === 'tour' ? (
         <PourquoiCaFerme elements={elements} cat={cat} fermer={fermerPanneau} />
       ) : (

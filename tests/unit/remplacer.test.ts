@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bilan } from '../../src/domaine/atelier'
 import { compter } from '../../src/domaine/circuit'
 import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
-import { remplacements } from '../../src/domaine/remplacer'
+import { aLaPlaceDe, remplacements } from '../../src/domaine/remplacer'
 
 /** « Remplace ce rail par… » sans rouvrir la boucle (issue 67). */
 
@@ -48,5 +48,19 @@ describe('les échanges qui gardent la boucle fermée', () => {
     expect(r.length).toBeLessThanOrEqual(4)
     expect(new Set(r.map((x) => x.cle)).size).toBe(r.length)
     for (const x of r) expect(ferme(x.elements)).toBe(true)
+  })
+})
+
+describe('à la place de quels rails', () => {
+  it('dit lesquels partent, à partir de celui qui est surligné', () => {
+    const dire = (debut: number, combien: number, bloc: [number, number] = [3, 4]) => aLaPlaceDe({ debut, combien }, bloc)
+    expect(dire(3, 1)).toBe('à la place de ce rail')
+    expect(dire(3, 2)).toBe('à la place de ce rail et du suivant')
+    expect(dire(2, 2)).toBe('à la place de ce rail et du précédent')
+    expect(dire(3, 3)).toBe('à la place de ce rail et des 2 suivants')
+    expect(dire(1, 3)).toBe('à la place de ce rail et des 2 précédents')
+    expect(dire(2, 3)).toBe('à la place de ce rail, du précédent et du suivant')
+    expect(dire(3, 2, [3, 5])).toBe('à la place de ces 2 rails')
+    expect(dire(3, 3, [3, 5])).toBe('à la place de ces 2 rails et du suivant')
   })
 })
