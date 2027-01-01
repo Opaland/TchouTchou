@@ -10,11 +10,12 @@
   .deroule li { position: relative; flex: 1; padding-inline: 0; }
   .deroule span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
-/* Petit téléphone : le guide est compté au pixel, la ligne se tasse. */
+/* Petit téléphone : le guide est compté au pixel, le mot se range à côté de son dessin. */
 @media screen and (max-width: 22.5rem) and (max-height: 40rem) {
   .haut-montage:has(> .deroule) { row-gap: 0; }
-  .deroule li { padding-block: 0; border-width: 1px; }
-  .deroule .icone { width: 1.2rem; height: 1.2rem; }
+  .deroule { grid-template-columns: repeat(4, max-content); gap: 0; }
+  .deroule li { flex-direction: row; justify-content: center; gap: 0.15rem; padding: 0 0.15rem; border-width: 1px; }
+  .deroule .icone { width: 1.125rem; height: 1.125rem; }
 }
 /* Téléphone couché : la hauteur manque au bout du guide, le déroulé se range à côté du bouton de retour. */
 @media screen and (max-height: 34rem) and (min-width: 36rem) {
@@ -42,7 +43,7 @@ html:has(.deroule.fixe) { scroll-padding-top: 1.75rem; }
 /* Au bout du guide, le plan rend la place que prend le déroulé : sinon la page défile d'autant après « On l'a monté ! »,
    le bouton remonte sous le doigt, et un second appui juste dessous quittait le guide. */
 @media screen and (orientation: portrait) and (max-width: 36rem) {
-  .deroule.fixe ~ .montage > .tapis { height: calc(min(38dvh, 24rem) - 3rem); }
+  .deroule.fixe ~ .montage > .tapis { height: calc(min(38dvh, 24rem) - 2.5rem); }
 }
 @media print { .deroule { display: none; } }
 .calme.commencer-prefere label { min-height: 60px; }
