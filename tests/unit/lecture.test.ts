@@ -62,6 +62,8 @@ describe('ce que dit le haut-parleur', () => {
     expect(lireFete({}, true)).toBe('Bravo, tu l’as monté ! Ton étoile est allumée.')
     expect(lireFete({ 'courbe-grande': 1 }, false)).toBe('Bravo, tu l’as monté ! Il est rangé dans « Mes circuits ». Il manquait une grande courbe.')
     expect(lireBilan({ tunnel: 1 }, false)).toBe('C’est fini ! Il manque un tunnel.')
+    // Les parents ont coupé le plateau (issue 1095) : on n'en parle pas.
+    expect(lireBilan({}, false, 0, true)).toBe('Bravo ! Toutes les pièces y sont. À toi ! Fais rouler ton vrai train.')
     expect(lireBilan({ 'courbe-grande': 2 }, true)).toBe('C’est fini ! Il manque 2 grandes courbes. Regarde les trous sur le plan.')
   })
 })

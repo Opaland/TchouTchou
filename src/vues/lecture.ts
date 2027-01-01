@@ -72,8 +72,8 @@ export const lirePlateau = (pieces: Record<string, number>) => `Prépare ton pla
 /** La fin du guide (issue 63) : le plateau était juste, une pièce qui y reste dit une erreur. Écrit et dit. */
 export const direPlateau = (tunnels = 0) => `Regarde ton plateau : ${tunnels > 0 ? `il ne doit rester que ${tunnels > 1 ? 'les tunnels' : 'le tunnel'}` : 'il doit être vide'}.`
 
-export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0): string {
-  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. ${direPlateau(tunnels)} ${direAToi(tunnels)}`
+export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0, sansPlateau = false): string {
+  if (Object.keys(manque).length === 0) return ['Bravo ! Toutes les pièces y sont.', !sansPlateau && direPlateau(tunnels), direAToi(tunnels)].filter(Boolean).join(' ')
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 

@@ -23,7 +23,7 @@ export const COPIE_MAX = 2_000_000
 const CATALOGUE = indexer(catalogue(COTES_DEFAUT))
 
 /** Les réglages oui ou non de l'appareil qui voyagent avec la copie : présents seulement s'ils sont allumés. */
-export const CONFORTS = ['jeuTranquille', 'lectureConfortable', 'sansRelief', 'sansJeu'] as const
+export const CONFORTS = ['jeuTranquille', 'lectureConfortable', 'sansRelief', 'sansJeu', 'sansPlateau'] as const
 /** `triIdees` : l'ordre choisi pour lire les idées, s'il y en a un. */
 export type Conforts = Partial<Record<(typeof CONFORTS)[number], boolean>> & { triIdees?: Tri }
 /** Seul un vrai « oui » compte : absent, d'une version d'avant ou abîmé, le réglage est éteint. */

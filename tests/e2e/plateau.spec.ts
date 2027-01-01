@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { nombreDePages } from './papier'
+import { ouvrirReglages } from './porte'
 
 /** « Prépare ton plateau » avant la première pièce, « regarde ton plateau » à la fin, la silhouette à taille réelle (issue 63). */
 
@@ -104,4 +105,26 @@ test('la silhouette : le contour seul, à taille réelle, sur plusieurs feuilles
   expect(Math.abs(large - (180 * 96) / 25.4)).toBeLessThan(2)
   if (browserName === 'chromium') expect(await nombreDePages(page)).toBe(n)
   await page.locator('.feuille-silhouette').first().screenshot({ path: info.outputPath('silhouette-feuille.png') })
+})
+
+test('les parents coupent « Prépare ton plateau » : le guide commence à la première pièce, et ne parle plus de plateau (issue 1095)', async ({ page }) => {
+  await page.goto('/')
+  await ouvrirReglages(page)
+  const caseDuPlateau = page.getByRole('checkbox', { name: 'Préparer le plateau avant de monter' })
+  await expect(caseDuPlateau).toBeChecked()
+  await caseDuPlateau.uncheck()
+  await page.goto(ROND)
+  await page.reload()
+  await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+  await expect(page.locator('.rang')).toHaveText('Pièce 1 sur 8')
+  await expect(pret(page)).toHaveCount(0)
+  // Le choix de l'activité d'après, qui était sur le plateau, reste à portée d'un grand.
+  await expect(page.getByText('Choisir l’activité d’après')).toBeVisible()
+  for (let i = 1; i <= 8; i++) {
+    await expect(page.locator('.rang')).toHaveText(`Pièce ${i} sur 8`)
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Pièce posée' }).click()
+  }
+  await expect(page.getByRole('heading', { name: 'Circuit terminé, toutes les pièces y sont' })).toBeVisible()
+  await expect(page.getByText('Regarde ton plateau', { exact: false })).toHaveCount(0)
 })

@@ -7,6 +7,7 @@ import { catalogue, indexer } from '../domaine/pieces'
 import { useEquipe } from '../etat/equipe'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
+import { useSansPlateau } from '../etat/sansPlateau'
 import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
 import type { DecorPose } from '../domaine/decor-pose'
@@ -99,7 +100,10 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   const total = elements.length
   const fini = etape >= total
   // Rien de posé encore : d'abord le plateau (issue 63). Un guide repris ne le redemande pas.
-  const [aPreparer, setAPreparer] = useState(() => !repris?.etape && !repris?.appui)
+  // Coupé par les parents (issue 1095) : le guide commence à la première pièce.
+  const sansPlateau = useSansPlateau()
+  const [rienDePose, setAPreparer] = useState(() => !repris?.etape && !repris?.appui)
+  const aPreparer = rienDePose && !sansPlateau
   const plateau = useMemo(() => plateauDe(suivi, cat, caisse, habille?.tunnels), [suivi, cat, caisse, habille?.tunnels])
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
   useEcranAllume()
@@ -311,7 +315,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       ? fete.annule
         ? 'C’est annulé.'
         : lireFete(manque, collection)
-      : lireBilan(manque, absentes.length > 0, habille?.tunnels)
+      : lireBilan(manque, absentes.length > 0, habille?.tunnels, sansPlateau)
     : propose
       ? lireEchange(propose.posees, propose.retirees.length, propose.rang < etape)
       : surAppui
@@ -413,7 +417,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
             </p>
           )}
           {/* Le plateau était juste : une pièce qui y reste dit une erreur (issue 63). Sur le plan, à comparer : le bas de l'écran ne grandit pas. */}
-          {fini && manquants === 0 && !fete && <p className="note-reste">{typo(direPlateau(habille?.tunnels))}</p>}
+          {fini && manquants === 0 && !fete && !sansPlateau && <p className="note-reste">{typo(direPlateau(habille?.tunnels))}</p>}
         </div>
       </div>
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}
@@ -612,6 +616,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
         titre.current?.focus({ preventScroll: true })
       }} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
+      {/* Sans le plateau, le choix de l’activité d’après, qui s’y trouvait, se fait ici, tout en bas. */}
+      {!fini && sansPlateau && <ActiviteDApres />}
     </section>
     </>
   )

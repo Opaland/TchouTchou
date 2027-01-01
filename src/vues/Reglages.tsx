@@ -20,6 +20,7 @@ import { LectureConfortable } from './LectureConfortable'
 import { ProfilsParEnfant } from './Profils'
 import { PorteAdulte } from './PorteAdulte'
 import { PauseRelief } from './PauseRelief'
+import { PlateauAuChoix } from './PlateauAuChoix'
 import { useSansRelief } from '../etat/pause'
 import { typo } from './typo'
 import { Version } from './Version'
@@ -362,6 +363,9 @@ function ReglagesOuverts() {
 
       <h2>{typo('Revenir au circuit en bois')}</h2>
       <PauseRelief />
+
+      <h2>Avant de monter</h2>
+      <PlateauAuChoix />
 
       <h2>Toujours pareil</h2>
       <CommencerPrefere />
