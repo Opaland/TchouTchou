@@ -44,7 +44,9 @@ describe('en pause, on n’en parle plus (issue 1087)', () => {
   it('tout allumé, rien ne manque', () => {
     expect(lire(Calme)).toMatch(/les bruits du jeu.*Chef de gare.*paysage en relief.*locomotive \? Le bouton/)
     expect(lire(JeuTranquille)).toContain('Chef de gare')
-    expect(carte()).toContain('3D')
+    // Les trois points de la version du jour, quels qu'ils soient : le mot « 3D » n'y est pas à chaque version.
+    const points = carte().replace(/\u00a0|\u202f/g, ' ')
+    for (const p of nouveautes.points) expect(points).toContain(p.slice(0, 20))
   })
 
   it('« Chef de gare » en pause : ni « Au calme » ni « Jeu tranquille » ne le citent', () => {
