@@ -52,7 +52,7 @@ interface Props {
   /** Les rails, du premier au dernier, qu'on est en train de tirer hors du plan : ils pâlissent, le doigt tient le vrai. */
   tire?: [number, number]
   /** Un petit train fait le tour du circuit ; `roule` faux, il attend sur la voie. */
-  train?: { roule: boolean; gabarit?: number }
+  train?: { roule: boolean; gabarit?: number; depuis?: number }
   /** Les tunnels à poser par-dessus une droite, sans ceux qui portent le pont : `true` pour un seul, ou leur nombre. */
   tunnel?: boolean | number
   /** La caisse qui tient les ponts, si ce n'est pas celle de la famille. */
@@ -280,7 +280,7 @@ export function Plan2D(props: Props) {
 
 function PlanAvecTrain(props: Props & { train: NonNullable<Props['train']> }) {
   const largeur = largeurDessinee(props.circuit, props.cat, props.largeur, props.vignette)
-  const couches = useTrainPlan(props.circuit, props.cat, largeur, props.train.roule, props.train.gabarit)
+  const couches = useTrainPlan(props.circuit, props.cat, largeur, props.train.roule, props.train.gabarit, props.train.depuis)
   return <Dessin {...props} couches={couches} />
 }
 
