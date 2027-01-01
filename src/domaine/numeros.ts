@@ -77,7 +77,7 @@ const GROSSI_MAX = 1.6
 
 const RAD = Math.PI / 180
 /** Un point du plan, là où la feuille le montre : y vers le bas, le plan tourné de `sens`. */
-function surFeuille(x: number, y: number, sens: number) {
+export function surFeuille(x: number, y: number, sens: number) {
   const [c, s] = [Math.cos(sens * RAD), Math.sin(sens * RAD)]
   return { x: x * c + y * s, y: x * s - y * c }
 }

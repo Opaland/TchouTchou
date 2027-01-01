@@ -38,6 +38,8 @@ import { NomCircuit } from './NomCircuit'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
+import { Portiques } from './Portiques'
+import { portiques } from '../domaine/portiques'
 import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
 import { Nommer } from './Nommer'
@@ -164,6 +166,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDeLImage.current = image
   }, [image])
+  // Les portiques à imprimer : un écran à part, d'où l'on revient sur son bouton.
+  const [portiquer, setPortiquer] = useState(false)
+  const versPortiques = useRef<HTMLButtonElement>(null)
+  const sortiDesPortiques = useRef(false)
+  useEffect(() => {
+    if (!portiquer && sortiDesPortiques.current) {
+      versPortiques.current?.scrollIntoView({ block: 'center' })
+      versPortiques.current?.focus({ preventScroll: true })
+    }
+    sortiDesPortiques.current = portiquer
+  }, [portiquer])
   // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
@@ -204,6 +217,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   const croise = suivi.elements.some(enBiais)
+  const places = useMemo(() => portiques(suivi, cat, cotes.largeur), [suivi, cat, cotes.largeur])
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
   // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
@@ -365,6 +379,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
   if (garer && garage) return <VoieDeGarage circuit={suivi} cat={cat} largeur={cotes.largeur} voie={garage} fermer={() => setGarer(false)} />
+  if (portiquer) return <Portiques circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} hauteurPont={cotes.hauteurPont} places={places} fermer={() => setPortiquer(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
@@ -601,6 +616,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <Icone nom="images" />
             Image et coloriage
           </button>
+          {infos.defauts.length === 0 && places.length > 0 && (
+            <button type="button" className="bouton entree-portiques" ref={versPortiques} onClick={() => setPortiquer(true)}>
+              <Icone nom="portique" />
+              Portiques à imprimer
+            </button>
+          )}
         </div>
       </section>
 
