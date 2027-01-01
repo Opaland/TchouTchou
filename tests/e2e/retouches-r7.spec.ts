@@ -126,3 +126,13 @@ test('à trois au guide à 320 : un long prénom reste à 13 px au moins, sur un
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test('sur ordinateur, les vignettes des rêves sont assez hautes pour suivre la voie du géant (issue 1119)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await arriverAvec(page, ETAT)
+  await page.getByRole('button', { name: 'Circuits de rêve' }).click()
+  const geant = page.locator('.reve').filter({ hasText: 'Le géant du salon' }).locator('.apercu .plan')
+  await geant.scrollIntoViewIfNeeded()
+  await geant.screenshot({ path: info.outputPath('geant.png') })
+  expect((await geant.boundingBox())!.height).toBeGreaterThanOrEqual(340)
+})
