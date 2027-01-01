@@ -49,6 +49,18 @@ const passer = async (page: Page, n: number) => {
   await expect.poll(async () => (await sonde(page)).images, { timeout: 60_000 }).toBeGreaterThanOrEqual(images + n)
 }
 
+/** La molette a de l'élan : la caméra recule encore quelques images après elle. On juge la vue posée, pas en route. */
+const poseeAuLoin = async (page: Page) => {
+  let avant = -1
+  await expect.poll(async () => {
+    await passer(page, 4)
+    const { recul } = await sonde(page)
+    const fixe = Math.abs(recul - avant) < 0.5
+    avant = recul
+    return fixe
+  }, { timeout: 90_000 }).toBe(true)
+}
+
 test('nouvelle vue, tout au loin : le pré continue jusqu’en haut de l’image', async ({ page }, info) => {
   test.skip(info.project.name !== 'ordinateur')
   await nouvelleVue(page)
@@ -56,7 +68,7 @@ test('nouvelle vue, tout au loin : le pré continue jusqu’en haut de l’image
     await toile(page).dispatchEvent('wheel', { deltaY: 200, bubbles: true, cancelable: true })
     await page.waitForTimeout(60)
   }
-  await passer(page, 4)
+  await poseeAuLoin(page)
   expect((await bande(page, 0.02, 0.09)).ciel).toBeLessThan(0.2)
 })
 
