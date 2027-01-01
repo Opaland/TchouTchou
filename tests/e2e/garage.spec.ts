@@ -43,6 +43,14 @@ for (const [largeur, hauteur, gros] of [[320, 568, false], [740, 360, false], [3
     await expect(rails.last()).toContainText('Rampe de pont')
     await expect(page.locator('.ecran-garage')).toContainText('vérifiez qu’elle a la place')
     await expect(page.getByRole('img', { name: /voie de garage/ })).toBeInViewport({ ratio: 1 })
+    // Les numéros du dessin se lisent, sans se recouvrir.
+    const numeros = await page.locator('.dessin-garage circle').evaluateAll((cercles) => cercles.map((c) => c.getBoundingClientRect().toJSON() as DOMRect))
+    for (const [i, a] of numeros.entries()) {
+      expect(a.width, 'rond assez grand').toBeGreaterThanOrEqual(18)
+      for (const b of numeros.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.width - 1)
+    }
+    // Le nom d'un rail n'est pas écrasé en colonne étroite.
+    for (const rail of await rails.all()) expect((await rail.locator(':scope > span').last().boundingBox())!.width).toBeGreaterThanOrEqual(Math.min(160, largeur / 2))
     if (!gros) for (const rail of await rails.all()) await expect(rail).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(largeur)
     await page.screenshot({ path: `test-results/garage-${largeur}x${hauteur}${gros ? '-200' : ''}.png`, fullPage: true })
