@@ -53,7 +53,9 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     const place = piece && pose ? { piece, largeurVoie: cotes.largeur, pose } : undefined
     return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous, place } satisfies Demande
   })
-  const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse }))
+  const [reprise] = useState(() =>
+    transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse, piece: piece ?? undefined, largeurVoie: cotes.largeur, pose: demande.place?.pose }),
+  )
   // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
   const [trouve, setTrouve] = useState<Transformation | null | undefined>(reprise?.transformation)
   useEffect(() => {

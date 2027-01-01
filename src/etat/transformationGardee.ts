@@ -1,7 +1,9 @@
+import { poserDansLaPiece } from '../domaine/autour'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { decoder, encoder } from '../domaine/partage'
+import { tientIci, type Piece, type PoseCircuit } from '../domaine/piece'
 import type { Inventaire } from '../domaine/pieces'
-import { caisseAvecLeTapis, tientDansLaCaisse, type Geste, type Transformation } from '../domaine/transforme'
+import { caisseAvecLeTapis, poseDansLaPiece, tientDansLaCaisse, type Geste, type Transformation } from '../domaine/transforme'
 
 /**
  * La transformation en route : le tapis est à moitié défait, quitter ou recharger la page ne doit pas la faire
@@ -32,6 +34,17 @@ export interface CaisseDAujourdhui {
   cat: Catalogue
   inventaire: Inventaire
   appuis: Inventaire
+  /** « Ma pièce », si elle est dessinée, et `pose` : où le circuit monté y est posé, s'il y tient. */
+  piece?: Piece
+  largeurVoie?: number
+  pose?: PoseCircuit
+}
+
+/** Comme à la recherche : à la place de l'ancien, ou quelque part dans la pièce si lui-même n'y tient plus. */
+function tientDansMaPiece({ circuit, origine }: Transformation, { cat, piece, largeurVoie, pose }: CaisseDAujourdhui): boolean {
+  if (!piece) return true
+  if (pose) return tientIci(circuit, cat, piece, largeurVoie!, poseDansLaPiece(pose, origine))
+  return poserDansLaPiece(circuit, cat, piece, largeurVoie!) !== null
 }
 
 const rang = (n: number) => (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n
@@ -60,8 +73,8 @@ export function transformationGardee(monte: Circuit, trous: readonly number[], c
     const n = circuit.elements.length
     const m = monte.elements.length
     if (!gardes.every(rang(m)) || !enlever.every(rang(m)) || !restes.every(rang(n)) || !poser.every(rang(n)) || !pas.every((g) => gesteSain(g, monte, circuit))) return null
-    // Des rails ont quitté « Mes rails » depuis : le circuit d'alors ne se fait plus.
-    if (caisse && !tientDansLaCaisse(circuit.elements, caisseAvecLeTapis(monte, caisse.inventaire, caisse.cat, caisse.appuis, trous))) {
+    // Des rails ont quitté « Mes rails » depuis, ou la pièce a changé : le circuit d'alors ne se fait plus.
+    if (caisse && !(tientDansLaCaisse(circuit.elements, caisseAvecLeTapis(monte, caisse.inventaire, caisse.cat, caisse.appuis, trous)) && tientDansMaPiece(lu.transformation, caisse))) {
       oublierTransformation()
       return null
     }
