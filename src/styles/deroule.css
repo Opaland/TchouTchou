@@ -1,9 +1,9 @@
 /* Le déroulé (issue 86) : une ligne basse, sous les boutons du haut. L'étape en cours est pleine, pas seulement colorée. */
 .haut-montage:has(> .deroule) { flex-wrap: wrap; row-gap: 0.3rem; }
 .deroule { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0.25rem; flex: 1 0 100%; margin: 0; padding: 0; list-style: none; container-type: inline-size; }
-.deroule li { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 0; padding: 0.15rem 0.2rem; border: 2px solid transparent; border-radius: 0.6rem; font-size: 0.75rem; line-height: 1.1; }
+.deroule li { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0.2rem; border: 2px solid transparent; border-radius: 0.6rem; font-size: 0.75rem; line-height: 1; }
 .deroule li[aria-current] { background: #1f5f4a; border-color: #1f5f4a; color: #fff; font-weight: 700; }
-.deroule .icone { width: 1.4rem; height: 1.4rem; flex: none; }
+.deroule .icone { width: 1.25rem; height: 1.25rem; flex: none; }
 .deroule span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Trop étroit pour les mots (texte agrandi) : les dessins restent, à parts égales, les mots se lisent encore à voix haute. */
 @container (max-width: 13.5em) {
@@ -24,12 +24,25 @@
 @media screen and (max-width: 22.5rem) and (max-height: 45rem) and (orientation: portrait) {
   .montage .haut-montage .deroule { margin-right: calc(-1 * (min(4rem, 22vw) + 0.5rem)); }
 }
-/* La fin du guide et du rangement : collé en haut de l'écran pendant que la page descend vers la suite. */
-.deroule.fixe { position: sticky; top: 0; z-index: 4; max-width: none; padding: max(0.2rem, env(safe-area-inset-top)) 1rem 0.2rem; background: var(--page); }
+/* La fin du guide et du rangement : collé en haut de l'écran pendant que la page descend vers la suite. Une seule ligne,
+   dessin et mot côte à côte : à la fin du guide, la hauteur est comptée pour ce qui vient dessous. */
+.deroule.fixe { position: sticky; top: 0; z-index: 4; display: flex; max-width: none; padding: max(0.125rem, env(safe-area-inset-top)) 0.5rem 0.125rem; background: var(--page); }
+.deroule.fixe li { flex-direction: row; gap: 0.2rem; }
+.deroule.fixe .icone { width: 1.125rem; height: 1.125rem; }
+/* Pas la place des quatre mots : celui de l'étape en cours reste. */
+@container (max-width: 19em) {
+  .deroule.fixe li:not([aria-current]) span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .deroule.fixe li:not([aria-current]) { position: relative; }
+}
 /* Le haut-parleur, fixe en haut à droite sur ces écrans-là, garde sa colonne. */
 @media screen and (max-height: 34rem) and (min-width: 36rem), screen and (max-width: 22.5rem) and (max-height: 45rem) and (orientation: portrait) {
-  main:has(.haut-parleur) > .deroule.fixe { padding-right: calc(min(4rem, 22vw) + 1.5rem); min-height: calc(min(4rem, 22vw) + 0.8rem); align-items: center; }
+  main:has(.haut-parleur) > .deroule.fixe { padding-right: calc(min(4rem, 22vw) + 1.25rem); }
 }
-html:has(.deroule.fixe) { scroll-padding-top: 5rem; }
+html:has(.deroule.fixe) { scroll-padding-top: 1.75rem; }
+/* Au bout du guide, le plan rend la place que prend le déroulé : sinon la page défile d'autant après « On l'a monté ! »,
+   le bouton remonte sous le doigt, et un second appui juste dessous quittait le guide. */
+@media screen and (orientation: portrait) and (max-width: 36rem) {
+  .deroule.fixe ~ .montage > .tapis { height: calc(min(38dvh, 24rem) - 3rem); }
+}
 @media print { .deroule { display: none; } }
 .calme.commencer-prefere label { min-height: 60px; }
