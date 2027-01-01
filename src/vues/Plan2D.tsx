@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from 'react'
-import { avancerPartiel, echantillonner, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, type Catalogue, type Circuit, type Point } from '../domaine/circuit'
+import { avancerPartiel, echantillonner, emprise, enBiais, milieu as milieuDe, ORIGINE, longueurElement, tracer, type Catalogue, type Circuit, type Point } from '../domaine/circuit'
 import { DEPASSEMENT_ROUTE, type Habit } from '../domaine/pieces'
 import { composer } from './composition'
 import { NIVEAUX, PREMIER_ETAGE, TRAITS } from '../domaine/relief'
@@ -46,6 +46,8 @@ interface Props {
     sansTunnel?: boolean
     /** Retouche au milieu : les rails `debut` à `rang` sont entourés, la flèche est au bout de `rang` (-1 : au départ). */
     choisi?: { debut: number; rang: number }
+    /** Voie ouverte sans rail choisi : la flèche est au bout, et dit dans quel sens posera le rail suivant. */
+    fleche?: boolean
     /** Un rail se touche sur le plan : où, en millimètres, et ce que vaut un pixel. */
     toucher?: (ou: { x: number; y: number }, mmParPx: number) => void
   }
@@ -363,7 +365,7 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   const loupe = choisi && Math.max(e.largeur, e.profondeur) > GRAND_CIRCUIT ? (milieu ?? ORIGINE) : undefined
   const montre = loupe ? 2 * RAYON_RETOUCHE : 2 * Math.max(demiX, demiY) + 2 * marge
   const grossi = atelier ? Math.max(vide ? 1.8 : 1, (PART_MARQUE * montre) / (largeur * 1.24)) : 1
-  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: circuit.elements.length === 0 ? longueurElement({ piece: 'droite-longue' }, cat) + 24 * grossi : largeur * 1.6 * grossi } : undefined
+  const bout = courante && depart ? avancerPartiel(depart, courante, cat, 1) : atelier && vide ? { ...ORIGINE, x: circuit.elements.length === 0 ? longueurElement({ piece: 'droite-longue' }, cat) + 24 * grossi : largeur * 1.6 * grossi } : atelier?.fleche ? tracer(circuit, cat).fin : undefined
   // Grossis, le drapeau et la flèche d'un grand circuit dépassent de la marge : le cadre s'ouvre pour eux (issue 165).
   const marques = atelier && !loupe && grossi > 1 ? [{ x: 0, y: 0, r: 30 * grossi }, ...(bout ? [{ x: bout.x, y: bout.y, r: 36 * grossi }] : [])] : []
   const cadre = marques.reduce(

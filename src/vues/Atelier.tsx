@@ -4,7 +4,7 @@ import { delaiDappui, DELAI_GARDE, sansRepetition, useDeuxGestes } from './appui
 import { useCarillonDefi } from './carillon'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DemandeFin } from '../atelier.worker'
-import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, direADescendre, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec, type Geste } from '../domaine/atelier'
+import { bilan, blocDe, caisseAtelier, completer, dansLeTrou, dernierBloc, direADescendre, enlever, gestesMaison, nomPose, possibilites, railPres, raisonEchec, type Bilan, type Echec } from '../domaine/atelier'
 import { etage, tracer, type Circuit, type Element } from '../domaine/circuit'
 import { manqueAuDefi, titreDefi } from '../domaine/defis'
 import { direPas, prochain, railDuPas, type Sens } from '../domaine/historique'
@@ -19,7 +19,7 @@ import { cmJuste } from './cmJuste'
 import { cm } from './Idees'
 import { Icone } from './Icone'
 import { BOITE_PLEINE } from './Monte'
-import { BORD_DESSIN } from './couleurs'
+import { DessinGeste } from './DessinGeste'
 import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { Plan2D } from './Plan2D'
@@ -28,37 +28,6 @@ import { useAppuisLents } from '../etat/appuisLents'
 import { TapisAJeter } from './TapisAJeter'
 import { clac } from './clac'
 import { typo } from './typo'
-
-/**
- * Dessin d'un geste. Les courbes sont vues comme depuis le train : la voie
- * part du bas et tourne du côté annoncé, une pointe montre le sens de marche.
- */
-function DessinGeste({ geste }: { geste: Geste }) {
-  const { piece, sens } = geste.element
-  if (!piece.startsWith('courbe')) return <Picto id={piece} sens={sens} />
-  const angle = ((piece === 'courbe-grande' ? 72 : 36) * Math.PI) / 180
-  const rayon = 36
-  const cx = piece === 'courbe-grande' ? 12 : 4
-  const bas = 46
-  const fin = { x: cx + rayon * Math.cos(angle), y: bas - rayon * Math.sin(angle) }
-  const arc = `M${cx + rayon} ${bas}A${rayon} ${rayon} 0 0 0 ${fin.x.toFixed(1)} ${fin.y.toFixed(1)}`
-  return (
-    <svg className="picto" viewBox="0 0 64 48" aria-hidden="true">
-      <g transform={sens === -1 ? 'translate(64 0) scale(-1 1)' : undefined} fill="none">
-        <path d={arc} stroke={BORD_DESSIN} strokeWidth={15} />
-        <path d={arc} stroke="#e6c88f" strokeWidth={12} />
-        <path
-          d="M-6 5L0 -5L6 5Z"
-          fill="#17251f"
-          stroke="#17251f"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          transform={`translate(${fin.x.toFixed(1)} ${fin.y.toFixed(1)}) rotate(${-(angle * 180) / Math.PI})`}
-        />
-      </g>
-    </svg>
-  )
-}
 
 /**
  * Où en est la boucle, en une phrase ; et, s'il y en a un, le complément qui prend la seconde ligne.

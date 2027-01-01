@@ -6,7 +6,9 @@ import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useCaisseDesAppuis } from './caisse'
+import { CasseTete } from './CasseTete'
 import { Icone } from './Icone'
+import { Picto } from './Picto'
 import { ImageDefi } from './ImageDefi'
 import { typo } from './typo'
 
@@ -17,6 +19,7 @@ export function Defis() {
   const cat = useMemo(() => indexer(catalogue(cotes)), [cotes])
   const caisse = useCaisseDesAppuis(cat)
   const [liste, setListe] = useState<Defi[] | null>(null)
+  const [casseTete, setCasseTete] = useState(false)
   useEffect(() => {
     const options = { essais: 1500, largeur: cotes.largeur }
     const secours = () => setListe(defis(caisse, cat, options))
@@ -33,6 +36,7 @@ export function Defis() {
   }, [caisse, cotes, cat])
 
   const reussis = liste?.filter((d) => defisReussis.includes(d.cle)).length ?? 0
+  if (casseTete) return <CasseTete fermer={() => setCasseTete(false)} />
   return (
     <section className="page">
       <button type="button" className="retour" onClick={() => montrerDefis(false)}>
@@ -59,6 +63,10 @@ export function Defis() {
           ))}
         </p>
       )}
+      <button type="button" className="bouton ouvrir-casse-tete" onClick={() => setCasseTete(true)}>
+        <Picto id="courbe-grande" />
+        Casse-tête
+      </button>
       <ul className="defis">
         {liste?.map((d) => {
           const reussi = defisReussis.includes(d.cle)
