@@ -103,7 +103,7 @@ test('Réglages : lire, calme et jeu tranquille en tête ; « bouton » et plus 
   await page.setViewportSize({ width: 390, height: 844 })
   await arriver(page)
   await ouvrirReglages(page)
-  expect((await titres(page)).slice(0, 5)).toEqual(['Pour mieux lire', 'Au calme', 'Sans rien à gagner', 'Revenir au circuit en bois', 'Mesurer mes rails'])
+  expect((await titres(page)).slice(0, 7)).toEqual(['Pour mieux lire', 'Au calme', 'Sans rien à gagner', 'Un profil par enfant', 'Revenir au circuit en bois', 'Toujours pareil', 'Mesurer mes rails'])
   await expect(page.getByRole('checkbox', { name: 'Lecture confortable' })).toBeInViewport()
   await expect(page.locator('main')).not.toContainText('tenon')
   await expect(page.locator('.mesures label').first()).toContainText('sans le bouton')
