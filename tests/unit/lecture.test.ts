@@ -54,7 +54,10 @@ describe('ce que dit le haut-parleur', () => {
     const tres = { piece: 'droite-72' }
     expect(lireEchange([petite], 1)).toBe('Tu ne l’as pas ? À la place, prends une petite droite. Puis touche le bouton rouge.')
     expect(lireEchange([petite, tres, tres], 2)).toBe('Tu ne l’as pas ? À la place, prends une petite droite et 2 très petites droites. Ça remplace aussi le rail suivant. Puis touche le bouton rouge.')
-    expect(lireBilan({}, false)).toBe('Bravo ! Toutes les pièces y sont. Il te reste une pièce ? À toi ! Fais rouler ton vrai train.')
+    expect(lireBilan({}, false)).toBe('Bravo ! Toutes les pièces y sont. Regarde ton plateau : il doit être vide. À toi ! Fais rouler ton vrai train.')
+    // Un tunnel reste à poser par-dessus la voie : le plateau n'est pas encore vide.
+    expect(lireBilan({}, false, 1)).toBe('Bravo ! Toutes les pièces y sont. Regarde ton plateau : il ne doit rester que le tunnel. À toi ! Pose le tunnel, puis fais rouler ton train.')
+    expect(lireBilan({}, false, 2)).toContain('il ne doit rester que les tunnels.')
     expect(lirePlateau({ 'courbe-grande': 8, tunnel: 1 })).toBe('Prépare ton plateau. Sors juste ces pièces : 8 grandes courbes et un tunnel.')
     expect(lireFete({}, true)).toBe('Bravo, tu l’as monté ! Ton étoile est allumée.')
     expect(lireFete({ 'courbe-grande': 1 }, false)).toBe('Bravo, tu l’as monté ! Il est rangé dans « Mes circuits ». Il manquait une grande courbe.')

@@ -171,7 +171,7 @@ test('huit fois la même courbe : la première dit où regarder, la dernière qu
   await hautParleur(page).click()
   await poser(page, 8)
   const encore = 'Encore une grande courbe, à gauche.'
-  const bilan = 'Bravo ! Toutes les pièces y sont. Il te reste une pièce ? À toi ! Fais rouler ton vrai train.'
+  const bilan = 'Bravo ! Toutes les pièces y sont. Regarde ton plateau : il doit être vide. À toi ! Fais rouler ton vrai train.'
   const jusquAuBilan = ['La grande courbe. Le train tourne à gauche. Regarde le rail entouré de blanc.', ...Array<string>(6).fill(encore), `La dernière ! ${encore}`, bilan]
   await expect.poll(() => dites(page)).toEqual(jusquAuBilan)
   await expect(bouton(page, 'On l’a monté !')).not.toHaveAttribute('aria-disabled', 'true')

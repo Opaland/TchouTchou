@@ -24,7 +24,7 @@ import { Picto } from './Picto'
 import { delaiDappui, useDeuxGestes, useGardeVisible, useSansDoubleAppui } from './appui'
 import { useCaisseDesAppuis } from './caisse'
 import { Plan2D } from './Plan2D'
-import { direAToi, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, lirePlateau, lireRoles, useLecture } from './lecture'
+import { direAToi, direPlateau, lireAppui, lireBilan, lireConsigne, lireEchange, lireEncore, lireFete, lirePlateau, lireRoles, useLecture } from './lecture'
 import { useTrain } from './PlanAnime'
 import { direQuantites, direRails } from './rails'
 import { aUnTour } from './TrainPlan'
@@ -407,8 +407,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
               {typo('C’est noté, on continue.')}
             </p>
           )}
-          {/* Le plateau était juste : une pièce qui reste dit une erreur (issue 63). Sur le plan, à comparer : le bas de l'écran ne grandit pas. */}
-          {fini && manquants === 0 && !fete && <p className="note-reste">{typo('Il te reste une pièce ?')}</p>}
+          {/* Le plateau était juste : une pièce qui y reste dit une erreur (issue 63). Sur le plan, à comparer : le bas de l'écran ne grandit pas. */}
+          {fini && manquants === 0 && !fete && <p className="note-reste">{typo(direPlateau(habille?.tunnels))}</p>}
         </div>
       </div>
       {/* Les petits liens au-dessus de la consigne : sous les gros boutons, ils allongeaient la page et la faisaient défiler sous le doigt. */}

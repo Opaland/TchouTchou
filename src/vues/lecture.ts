@@ -69,8 +69,11 @@ export const direAToi = (tunnels = 0) => (tunnels > 0 ? `À toi ! Pose ${tunnels
 /** Le plateau à préparer, pour qui ne lit pas encore (issue 63). */
 export const lirePlateau = (pieces: Record<string, number>) => `Prépare ton plateau. Sors juste ces pièces : ${direQuantites(pieces)}.`
 
+/** La fin du guide (issue 63) : le plateau était juste, une pièce qui y reste dit une erreur. Écrit et dit. */
+export const direPlateau = (tunnels = 0) => `Regarde ton plateau : ${tunnels > 0 ? `il ne doit rester que ${tunnels > 1 ? 'les tunnels' : 'le tunnel'}` : 'il doit être vide'}.`
+
 export function lireBilan(manque: Record<string, number>, trous: boolean, tunnels = 0): string {
-  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. Il te reste une pièce ? ${direAToi(tunnels)}`
+  if (Object.keys(manque).length === 0) return `Bravo ! Toutes les pièces y sont. ${direPlateau(tunnels)} ${direAToi(tunnels)}`
   return `C’est fini ! Il manque ${direQuantites(manque)}.${trous ? ' Regarde les trous sur le plan.' : ''}`
 }
 

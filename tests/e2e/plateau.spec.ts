@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { nombreDePages } from './papier'
 
-/** « Prépare ton plateau » avant la première pièce, « il te reste une pièce ? » à la fin, la silhouette à taille réelle (issue 63). */
+/** « Prépare ton plateau » avant la première pièce, « regarde ton plateau » à la fin, la silhouette à taille réelle (issue 63). */
 
 const ROND = '/#circuit=GGGGGGGG&nom=Rond'
 const pret = (page: Page) => page.getByRole('button', { name: 'Mon plateau est prêt' })
@@ -36,7 +36,29 @@ for (const [nom, width, height] of [['320', 320, 568], ['couche', 568, 320]] as 
   })
 }
 
-test('à la fin : « Il te reste une pièce ? » ; un guide repris ne redemande pas le plateau', async ({ page }, info) => {
+for (const [width, height] of [[667, 375], [700, 390], [740, 360], [844, 390], [932, 430]] as const) {
+  test(`couché à ${width} × ${height} : ni le bouton ni la consigne ne couvrent les pièces`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#circuit=GGGGLGGGGL&nom=Ovale')
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    const pieces = page.getByRole('list', { name: 'Les pièces du plateau' }).getByRole('listitem')
+    await expect(pieces.first()).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`plateau-${width}.png`) })
+    const consigne = (await page.locator('.plateau-consigne').boundingBox())!
+    const bouton = (await pret(page).boundingBox())!
+    const cartes = await Promise.all((await pieces.all()).map(async (p) => (await p.boundingBox())!))
+    const separes = (a: typeof bouton, b: typeof bouton) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1
+    expect(separes(consigne, bouton), 'consigne et bouton').toBe(true)
+    for (const carte of cartes) {
+      expect(separes(carte, bouton), 'pièce et bouton').toBe(true)
+      expect(separes(carte, consigne), 'pièce et consigne').toBe(true)
+      expect(carte.y + carte.height).toBeLessThanOrEqual(height)
+    }
+    await visible(page)
+  })
+}
+
+test('à la fin : « Regarde ton plateau : il doit être vide. » ; un guide repris ne redemande pas le plateau', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto(ROND)
   await page.getByRole('button', { name: 'Monter ce circuit' }).click()
@@ -51,7 +73,11 @@ test('à la fin : « Il te reste une pièce ? » ; un guide repris ne redemande 
     await page.waitForTimeout(500)
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
-  await expect(page.locator('.montage .tapis').getByText('Il te reste une pièce ?')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.montage .tapis').getByText('Regarde ton plateau : il doit être vide.')).toBeInViewport({ ratio: 1 })
+  // La phrase, sur deux lignes ici, ne cache aucun rail.
+  const note = (await page.locator('.note-reste').boundingBox())!
+  const plan = (await page.locator('.montage .tapis svg').first().boundingBox())!
+  expect(plan.y + plan.height).toBeLessThanOrEqual(note.y + 1)
   await page.screenshot({ path: info.outputPath('fin-320.png') })
 })
 

@@ -33,3 +33,5 @@
 @media print { .note-reste { display: none; } }
 /* Le plan se serre sous elle : la question ne cache aucun rail. */
 .montage .tapis:has(.note-reste) { padding-bottom: 2.2rem; }
+/* Étroit, elle tient sur deux lignes. */
+@media (max-width: 30rem) { .montage .tapis:has(.note-reste) { padding-bottom: 3.5rem; } }
