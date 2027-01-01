@@ -18,6 +18,7 @@ import { Picto } from './Picto'
 import { PlanTransforme } from './PlanTransforme'
 import { useTapis } from './sorties'
 import { typo } from './typo'
+import { useEcranAllume } from './veille'
 
 /** La phrase d'un geste : courte, pour un enfant à qui on la lit. */
 function direGeste({ genre, piece, appui }: Geste): string {
@@ -111,29 +112,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     bas.current?.firstElementChild?.scrollIntoView({ block: 'nearest' })
   }, [geste])
   // Les mains sont sur les rails : l'écran reste allumé.
-  useEffect(() => {
-    let parti = false
-    let verrou: WakeLockSentinel | undefined
-    const prendre = async () => {
-      try {
-        const v = await navigator.wakeLock?.request('screen')
-        if (parti) void v?.release()
-        else verrou = v
-      } catch {
-        // Refusé (batterie faible, navigateur ancien) : le guide marche quand même.
-      }
-    }
-    const auRetour = () => {
-      if (document.visibilityState === 'visible') void prendre()
-    }
-    void prendre()
-    document.addEventListener('visibilitychange', auRetour)
-    return () => {
-      parti = true
-      document.removeEventListener('visibilitychange', auRetour)
-      void verrou?.release()
-    }
-  }, [])
+  useEcranAllume()
 
   const aller = (rang: number, instant: number) => {
     if (garde.tropTot(instant, false)) return

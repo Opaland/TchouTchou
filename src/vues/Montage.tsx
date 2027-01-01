@@ -30,6 +30,7 @@ import { direQuantites, direRails } from './rails'
 import { aUnTour } from './TrainPlan'
 import { tourDuY, useSens } from './pose'
 import { typo } from './typo'
+import { useEcranAllume } from './veille'
 
 /** Amène à l'écran le titre « Et maintenant ? », s'il est là. */
 const montrerSuite = () => document.querySelector('.montage .apres-montage h2')?.scrollIntoView({ block: 'nearest' })
@@ -100,30 +101,7 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
   const [aPreparer, setAPreparer] = useState(() => !repris?.etape && !repris?.appui)
   const plateau = useMemo(() => plateauDe(suivi, cat, caisse, habille?.tunnels), [suivi, cat, caisse, habille?.tunnels])
   // L'écran reste allumé pendant le montage : les mains sont sur les rails, pas sur le téléphone.
-  useEffect(() => {
-    let parti = false
-    let verrou: WakeLockSentinel | undefined
-    const prendre = async () => {
-      try {
-        const v = await navigator.wakeLock?.request('screen')
-        if (parti) void v?.release()
-        else verrou = v
-      } catch {
-        // Refusé (batterie faible, navigateur ancien) : le guide marche quand même.
-      }
-    }
-    // Le verrou tombe quand la page passe à l'arrière-plan : on le reprend au retour.
-    const auRetour = () => {
-      if (document.visibilityState === 'visible') void prendre()
-    }
-    void prendre()
-    document.addEventListener('visibilitychange', auRetour)
-    return () => {
-      parti = true
-      document.removeEventListener('visibilitychange', auRetour)
-      void verrou?.release()
-    }
-  }, [])
+  useEcranAllume()
   const piece = elements[etape]
   // Le Y à prendre se montre dans le sens où il est sur le plan, tourné comme lui par la pièce.
   const sensDuPlan = useSens(suivi, cat, cotes.largeur, false)
