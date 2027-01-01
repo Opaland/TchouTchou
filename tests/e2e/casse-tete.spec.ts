@@ -57,3 +57,53 @@ test('casse-tête : trop peu de courbes, on le dit', async ({ page }) => {
   await expect(consigne(page)).toContainText('il faut plus de courbes')
   await expect(page.getByRole('button', { name: '4 rails à trouver' })).toBeDisabled()
 })
+
+/** Retient les demandes d’indice faites au worker, pour voir l’écran pendant la recherche. */
+async function retenirLesIndices(page: Page) {
+  await page.addInitScript(() => {
+    const retenues: Array<() => void> = []
+    const envoyer = Worker.prototype.postMessage as (this: Worker, message: unknown) => void
+    Worker.prototype.postMessage = function (this: Worker, message: { indice?: unknown }) {
+      if (message.indice) retenues.push(() => envoyer.call(this, message))
+      else envoyer.call(this, message)
+    } as Worker['postMessage']
+    Object.assign(window, { retenues })
+  })
+}
+const demandes = (page: Page) => page.evaluate(() => (window as unknown as { retenues: unknown[] }).retenues.length)
+const repondre = (page: Page) => page.evaluate(() => (window as unknown as { retenues: Array<() => void> }).retenues.at(-1)!())
+/** Pose un autre rail que le prévu : l’indice n’est plus écrit d’avance, il faut le chercher. */
+async function quitterLaSolution(page: Page) {
+  await page.getByRole('button', { name: '8 rails à trouver' }).click()
+  await page.getByRole('button', { name: 'Un indice' }).click()
+  await rails(page).and(page.locator(':not(.indice):not([aria-disabled="true"])')).first().click()
+}
+
+test('casse-tête : l’indice se cherche à l’écart, on le dit, et on ne le demande qu’une fois', async ({ page }) => {
+  await retenirLesIndices(page)
+  await ouvrir(page)
+  await quitterLaSolution(page)
+  const indice = page.getByRole('button', { name: 'Un indice' })
+  await indice.click()
+  await expect(consigne(page)).toHaveText('Je cherche…')
+  await expect(indice).toHaveAttribute('aria-disabled', 'true')
+  await indice.click({ force: true })
+  expect(await demandes(page)).toBe(1)
+  await repondre(page)
+  await expect(consigne(page)).toContainText(/Pose le rail qui brille|Retire un rail/)
+  await expect(indice).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+test('casse-tête : un indice arrivé après un autre geste est ignoré', async ({ page }) => {
+  await retenirLesIndices(page)
+  await ouvrir(page)
+  await quitterLaSolution(page)
+  await page.getByRole('button', { name: 'Un indice' }).click()
+  await expect(consigne(page)).toHaveText('Je cherche…')
+  await page.getByRole('button', { name: 'Retirer' }).click()
+  await expect(consigne(page)).not.toHaveText('Je cherche…')
+  await repondre(page)
+  // Le temps qu’une réponse mal écartée arriverait.
+  await page.waitForTimeout(1500)
+  await expect(page.locator('.casse-tete .indice')).toHaveCount(0)
+})

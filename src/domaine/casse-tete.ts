@@ -77,13 +77,19 @@ export function etatDuCasseTete(t: CasseTete, posees: Element[], cat: Catalogue,
 /** Au-delà, la recherche renonce : l'indice demande de retirer le dernier rail. */
 const ESSAIS = 60_000
 
+/** Le rail de la solution prévue, tant que l'enfant la suit : il se lit sans rien chercher. */
+export function indicePrevu(t: CasseTete, posees: Element[]): Element | null {
+  const prevue = lettres(t.solution)
+  return lettres(posees).every((x, i) => x === prevue[i]) ? (t.solution[posees.length] ?? null) : null
+}
+
 /**
  * Un seul indice : le rail à poser maintenant, ou `retirer` quand ce qui est posé ne mène plus à rien. Tant que
  * l'enfant suit la solution prévue, c'est elle ; sinon on cherche une autre fin avec exactement les rails qui restent.
  */
 export function indice(t: CasseTete, posees: Element[], cat: Catalogue, largeur: number): Element | 'retirer' {
-  const prevue = lettres(t.solution)
-  if (posees.length < t.solution.length && lettres(posees).every((x, i) => x === prevue[i])) return t.solution[posees.length]!
+  const suivant = indicePrevu(t, posees)
+  if (suivant) return suivant
   const reste = railsRestants(t, posees)
   const deja = [...t.debut, ...posees]
   const gestes = PALETTE.filter((g) => (reste[g.element.piece] ?? 0) > 0).map((g) => g.element)

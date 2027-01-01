@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bilan, PALETTE } from '../../src/domaine/atelier'
-import { casseTetes, etatDuCasseTete, indice, NIVEAUX_CASSE_TETE, railsRestants, type CasseTete } from '../../src/domaine/casse-tete'
+import { casseTetes, etatDuCasseTete, indice, indicePrevu, NIVEAUX_CASSE_TETE, railsRestants, type CasseTete } from '../../src/domaine/casse-tete'
 import { compter, type Element } from '../../src/domaine/circuit'
 import { catalogue, COFFRET_ESSAI, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
 
@@ -73,5 +73,15 @@ describe('casse-tête « rails comptés »', () => {
     const t: CasseTete = { debut: [...e('LC'), ...e('GGGG')], solution: e('LCGGGG') }
     expect(lettre(indice(t, e('C'), cat, L) as Element)).toBe('L')
     expect(indice(rond, e('D'), cat, L)).toBe('retirer')
+  })
+})
+
+describe('indicePrevu', () => {
+  const t: CasseTete = { debut: [], solution: [geste('G'), geste('D')] }
+  it('donne le rail suivant tant que la solution est suivie, sinon rien : il faut chercher', () => {
+    expect(indicePrevu(t, [])).toEqual(geste('G'))
+    expect(indicePrevu(t, [geste('G')])).toEqual(geste('D'))
+    expect(indicePrevu(t, [geste('D')])).toBeNull()
+    expect(indicePrevu(t, t.solution)).toBeNull()
   })
 })

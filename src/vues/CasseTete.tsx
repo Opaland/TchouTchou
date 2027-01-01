@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PALETTE } from '../domaine/atelier'
-import { casseTetes, etatDuCasseTete, indice, NIVEAUX_CASSE_TETE, railsRestants, type CasseTete as Grille } from '../domaine/casse-tete'
+import { casseTetes, etatDuCasseTete, indice, indicePrevu, NIVEAUX_CASSE_TETE, railsRestants, type CasseTete as Grille } from '../domaine/casse-tete'
 import type { Element } from '../domaine/circuit'
 import { catalogue, indexer } from '../domaine/pieces'
 import { useMagasin } from '../etat/magasin'
@@ -46,6 +46,19 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
     return () => w?.terminate()
   }, [caisse, cotes, cat])
 
+  // La recherche d'un indice peut durer des secondes avec une grosse caisse : elle se fait à l'écart (dans un worker).
+  const [cherche, setCherche] = useState(false)
+  const recherche = useRef<(() => void) | null>(null)
+  // Tout autre geste abandonne la recherche en cours : sa réponse ne vaut plus.
+  useEffect(
+    () => () => {
+      recherche.current?.()
+      recherche.current = null
+      setCherche(false)
+    },
+    [choix, posees, niveaux],
+  )
+
   const grilles = choix ? niveaux?.[choix.niveau] : undefined
   const grille = choix && grilles ? grilles[choix.numero % grilles.length] : undefined
   const etat = grille ? etatDuCasseTete(grille, posees, cat, cotes.largeur) : null
@@ -59,17 +72,19 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
         : 'Choisis combien de rails.'
     : etat === 'gagne'
       ? 'Bravo ! La boucle est fermée.'
-      : aide === 'retirer'
-        ? 'Retire un rail.'
-        : aide
-          ? 'Pose le rail qui brille.'
-          : etat === 'touche'
-            ? 'Les voies se touchent. Retire un rail.'
-            : etat === 'ouvert'
-              ? 'Pas encore fermé. Retire un rail.'
-              : posees.length === 0
-                ? 'Pose le dessin avec tes rails. Puis ferme la boucle.'
-                : `Encore ${aTrouver} ${aTrouver > 1 ? 'rails' : 'rail'}.`
+      : cherche
+        ? 'Je cherche…'
+        : aide === 'retirer'
+          ? 'Retire un rail.'
+          : aide
+            ? 'Pose le rail qui brille.'
+            : etat === 'touche'
+              ? 'Les voies se touchent. Retire un rail.'
+              : etat === 'ouvert'
+                ? 'Pas encore fermé. Retire un rail.'
+                : posees.length === 0
+                  ? 'Pose le dessin avec tes rails. Puis ferme la boucle.'
+                  : `Encore ${aTrouver} ${aTrouver > 1 ? 'rails' : 'rail'}.`
   const lecture = useLecture(`${choix?.niveau}|${choix?.numero}|${posees.length}|${phrase}`, typo(phrase), typo(phrase))
   const sansDouble = useSansDoubleAppui()
 
@@ -81,6 +96,36 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
   const changer = (suite: Element[]) => {
     setPosees(suite)
     setAide(null)
+  }
+  const demanderIndice = () => {
+    if (!grille || recherche.current || aide) return
+    const prevu = indicePrevu(grille, posees)
+    if (prevu) return setAide(prevu)
+    const repondre = (reponse: Element | 'retirer') => {
+      recherche.current?.()
+      recherche.current = null
+      setCherche(false)
+      setAide(reponse)
+    }
+    let w: Worker | null = null
+    let minuterie: number | undefined
+    recherche.current = () => {
+      w?.terminate()
+      window.clearTimeout(minuterie)
+    }
+    setCherche(true)
+    // Sur place, si le navigateur refuse de chercher à l'écart : le temps de peindre « Je cherche… » d'abord.
+    const surPlace = () => {
+      minuterie = window.setTimeout(() => repondre(indice(grille, posees, cat, cotes.largeur)), 30)
+    }
+    try {
+      w = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
+      w.onmessage = (e: MessageEvent<Reponse>) => repondre(e.data.resultat as Element | 'retirer')
+      w.onerror = surPlace
+      w.postMessage({ numero: 0, inventaire: caisse, cotes, options: { graine: 1, essais: 0, nombre: 0, largeur: cotes.largeur }, indice: { grille, posees } } satisfies Demande)
+    } catch {
+      surPlace()
+    }
   }
   // Les deux sens de chaque courbe, toujours : ne montrer que le bon donnerait la réponse.
   const gestes = grille ? PALETTE.filter((g) => grille.solution.some((e) => e.piece === g.element.piece)) : []
@@ -160,7 +205,7 @@ export function CasseTete({ fermer }: { fermer: () => void }) {
                   <Icone nom="retirer" />
                   Retirer
                 </button>
-                <button type="button" className="bouton" onClick={() => setAide(indice(grille, posees, cat, cotes.largeur))}>
+                <button type="button" className="bouton" aria-disabled={cherche} onKeyDown={sansRepetition} onClick={demanderIndice}>
                   <Icone nom="idee" />
                   Un indice
                 </button>
