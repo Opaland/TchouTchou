@@ -40,6 +40,8 @@ import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
 import { Portiques } from './Portiques'
+import { Horaire } from './Horaire'
+import { GARES_MIN, placesDeGare } from '../domaine/horaire'
 import { ReperProfil } from './Profils'
 import { patronArche, portiques } from '../domaine/portiques'
 import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
@@ -179,6 +181,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDesPortiques.current = portiquer
   }, [portiquer])
+  // Les gares et la fiche horaire : de même.
+  const [horaire, setHoraire] = useState(false)
+  const versHoraire = useRef<HTMLButtonElement>(null)
+  const sortiDeLHoraire = useRef(false)
+  useEffect(() => {
+    if (!horaire && sortiDeLHoraire.current) {
+      versHoraire.current?.scrollIntoView({ block: 'center' })
+      versHoraire.current?.focus({ preventScroll: true })
+    }
+    sortiDeLHoraire.current = horaire
+  }, [horaire])
   // Les cartes d'action à imprimer : de même.
   const [cartes, setCartes] = useState(false)
   const versCartes = useRef<HTMLButtonElement>(null)
@@ -231,6 +244,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   const croise = suivi.elements.some(enBiais)
   const places = useMemo(() => portiques(suivi, cat, cotes.largeur), [suivi, cat, cotes.largeur])
+  const desservable = useMemo(() => aUnTour(suivi, cat) && placesDeGare(suivi, cat, cotes.largeur).length >= GARES_MIN, [suivi, cat, cotes.largeur])
   const archeImprimable = patronArche(cotes.largeur, cotes.hauteurPont) !== null
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
@@ -394,6 +408,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
   if (garer && garage) return <VoieDeGarage circuit={suivi} cat={cat} largeur={cotes.largeur} voie={garage} fermer={() => setGarer(false)} />
   if (portiquer) return <Portiques circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} hauteurPont={cotes.hauteurPont} places={places} fermer={() => setPortiquer(false)} />
+  if (horaire) return <Horaire circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} fermer={() => setHoraire(false)} />
   if (cartes) return <CartesAction fermer={() => setCartes(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
@@ -636,6 +651,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <button type="button" className="bouton entree-portiques" ref={versPortiques} onClick={() => setPortiquer(true)}>
               <Icone nom="portique" />
               Portiques à imprimer
+            </button>
+          )}
+          {infos.defauts.length === 0 && desservable && (
+            <button type="button" className="bouton entree-gares" ref={versHoraire} onClick={() => setHoraire(true)}>
+              <Icone nom="gare" />
+              Gares et horaire
             </button>
           )}
           <button type="button" className="bouton entree-cartes" ref={versCartes} onClick={() => setCartes(true)}>

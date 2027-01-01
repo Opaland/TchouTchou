@@ -16,7 +16,7 @@ export function nommerEcran(nom: string | undefined) {
 }
 
 /** Le guide, la mission, le rangement, le décor ou l'image s'ouvre sur le circuit affiché. Rend de quoi dire qu'il se ferme. */
-export function direSurCircuit(quoi: 'Montage' | 'Mission' | 'Transforme-le' | 'Rangement' | 'Décorer' | 'Image' | 'Au dépôt' | 'Portiques' | 'Cartes d’action'): () => void {
+export function direSurCircuit(quoi: 'Montage' | 'Mission' | 'Transforme-le' | 'Rangement' | 'Décorer' | 'Image' | 'Au dépôt' | 'Portiques' | 'Gares' | 'Cartes d’action'): () => void {
   sur = quoi
   ecrire()
   return () => {
