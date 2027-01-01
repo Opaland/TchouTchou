@@ -4,6 +4,7 @@ import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { signature, type OptionsSolveur } from '../domaine/solveur'
 import { chercherTransformation, type Geste, type Transformation } from '../domaine/transforme'
 import { appuisPoses } from '../domaine/validation'
+import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
@@ -36,7 +37,8 @@ const rails = (n: number) => `${n} rail${n > 1 ? 's' : ''}`
  */
 export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; suivi: Circuit; cat: Catalogue; fermer: () => void }) {
   useRetour(true, fermer)
-  const { inventaire, cotes, piece, ecartes, ouvrir } = useMagasin()
+  const { inventaire, cotes, piece, ecartes, ouvrir, marquerMonte, preparerRangement } = useMagasin()
+  const tranquille = useJeuTranquille()
   const { rangement, monte } = useTapis(circuit, suivi, cat)
   const caisse = useCaisseDesAppuis(cat)
   const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? []))
@@ -120,6 +122,15 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     setGeste(rang)
   }
 
+  /** Tous les gestes faits, le nouveau circuit est sur le tapis : il se note monté, comme au bout du guide (issue 1084). */
+  const voir = (nouveau: Circuit) => {
+    // La fiche d'abord : ouvrir efface le bravo, qu'on veut voir avec son « Annuler ».
+    ouvrir(nouveau)
+    // « Jeu tranquille » : ni drapeau ni fête, mais c'est lui qu'on rangera.
+    if (tranquille) preparerRangement(nouveau, nouveau.elements, {})
+    else marquerMonte(nouveau, { elements: nouveau.elements, manque: {} })
+  }
+
   return (
     // L'aperçu tient à l'écran, « C'est parti » compris, même sur un petit téléphone (issue 1083).
     <section className={`page fiche transforme${courant ? ' en-geste' : trouve && geste < 0 ? ' avant-gestes' : ''}`}>
@@ -186,7 +197,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
             onClick={(e) => {
               if (garde.tropTot(e.timeStamp)) return
               oublierTransformation()
-              ouvrir(trouve!.circuit)
+              voir(trouve!.circuit)
             }}
           >
             <Icone nom="locomotive" />

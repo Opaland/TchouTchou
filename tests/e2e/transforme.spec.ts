@@ -73,6 +73,10 @@ test('« Transforme-le » : on enlève puis on pose, rail par rail, jusqu’au n
   await voir.click()
   await expect(page.locator('.fiche h1')).not.toHaveText('Le petit tour')
   await expect(bouton(page, 'Monter ce circuit')).toBeVisible()
+  // Il est monté : marqué sans retaper « On l'a monté ! », on peut le transformer à son tour (issue 1084).
+  await expect(page.getByText('Bravo, tu l’as monté !')).toBeVisible()
+  await bouton(page, 'Transforme-le').click()
+  await expect(page.getByRole('heading', { name: 'Transforme-le', level: 1 })).toBeFocused()
 })
 
 test('à 320 px et texte à 200 %, rien ne déborde et les boutons gardent 60 px ; le retour ramène à son bouton', async ({ page }) => {
@@ -223,3 +227,29 @@ for (const [largeur, hauteur] of [[320, 568], [390, 700], [700, 390]] as const) 
     expect((await parti.boundingBox())!.height).toBeGreaterThanOrEqual(60)
   })
 }
+
+test('« Jeu tranquille » : le nouveau circuit n’a pas de drapeau, mais c’est lui qu’on range (issue 1084)', async ({ page }) => {
+  await monter(page)
+  await page.evaluate(() => localStorage.setItem('tchoutchou-jeu-tranquille-v1', 'oui'))
+  await page.reload()
+  await bouton(page, 'Transforme-le').click()
+  await bouton(page, 'C’est parti').click()
+  const fait = bouton(page, 'C’est fait')
+  const rang = page.locator('.transforme .rang').first()
+  await expect(rang).toHaveText(/^Geste 1 sur \d+$/)
+  const total = Number((await rang.textContent())!.match(/\d+$/)![0])
+  for (let i = 1; i <= total; i++) {
+    await expect(rang).toHaveText(`Geste ${i} sur ${total}`)
+    await expect(fait).not.toHaveAttribute('aria-disabled')
+    await fait.click()
+  }
+  const voir = bouton(page, 'Voir le nouveau circuit')
+  await expect(voir).not.toHaveAttribute('aria-disabled')
+  await voir.click()
+  const etat = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state)
+  expect(etat.favoris).toHaveLength(1)
+  await expect(page.getByText('Bravo, tu l’as monté !')).toHaveCount(0)
+  expect(etat.rangement.circuit).not.toBe(null)
+  // Les lettres du nouveau circuit, une par rail : dix, contre huit au petit tour.
+  expect(etat.rangement.circuit).toHaveLength(10)
+})
