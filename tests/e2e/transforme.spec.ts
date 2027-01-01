@@ -1,8 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arriver, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
+import { arriver, arriverAvec, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
+import { caisses50 } from '../unit/caisses'
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
 const images = process.env.IMAGES_TRANSFORME
+const G = { piece: 'courbe-grande', sens: 1 } as const
+const L = { piece: 'droite-longue' }
+const OVALE = { id: 'b', nom: 'L’ovale', elements: [G, G, G, G, L, G, G, G, G, L] }
 
 async function photo(page: Page, nom: string) {
   if (images) await page.screenshot({ path: `${images}/${test.info().project.name}-${nom}.png`, fullPage: true })
@@ -253,4 +257,21 @@ test('« Jeu tranquille » : le nouveau circuit n’a pas de drapeau, mais c’e
   expect(etat.rangement.circuit).not.toBe(null)
   // Les lettres du nouveau circuit, une par rail : dix, contre huit au petit tour.
   expect(etat.rangement.circuit).toHaveLength(10)
+})
+
+test('avec « Ma pièce » dessinée, la recherche reçoit l’endroit où le circuit est posé (issue 1082)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const vrai = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (this: Worker, message: { transforme?: unknown; place?: unknown }) {
+      if (message.transforme) (window as unknown as { place: unknown }).place = message.place ?? null
+      vrai.call(this, message)
+    } as typeof vrai
+  })
+  await arriverAvec(page, { inventaire: caisses50(1), graine: 1, piece: { largeur: 3000, profondeur: 2500, meubles: [] }, favoris: [{ circuit: OVALE, ajoute: 1, monte: { dernier: 1764547200000, fois: 1 } }] })
+  await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit L’ovale' }).click()
+  await bouton(page, 'Transforme-le').click()
+  await expect(bouton(page, 'C’est parti')).toBeVisible()
+  const place = await page.evaluate(() => (window as unknown as { place: unknown }).place)
+  expect(place).toMatchObject({ piece: { largeur: 3000, profondeur: 2500 }, pose: { x: expect.any(Number), y: expect.any(Number), rotation: 0 } })
 })

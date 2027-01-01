@@ -1,6 +1,6 @@
 import { bilan, type Bilan } from './domaine/bilan'
 import type { Circuit } from './domaine/circuit'
-import { chercherTransformation, type Transformation } from './domaine/transforme'
+import { chercherTransformation, type Place, type Transformation } from './domaine/transforme'
 import { catalogue, indexer, type Cotes, type Inventaire } from './domaine/pieces'
 import { diagnostiquer, expliquer, proposer, type Cause, type Explication, type OptionsSolveur, type Proposition } from './domaine/solveur'
 import { defis, type Defi } from './domaine/defis'
@@ -31,6 +31,8 @@ export interface Demande {
   appuis?: Inventaire
   /** Avec `transforme` : les rangs des rails introuvables au montage. */
   trous?: number[]
+  /** Avec `transforme` : où le circuit monté est posé dans « Ma pièce ». */
+  place?: Place
 }
 
 export interface Reponse {
@@ -40,10 +42,10 @@ export interface Reponse {
 }
 
 self.onmessage = (e: MessageEvent<Demande>) => {
-  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis, trous } = e.data
+  const { numero, inventaire, cotes, options, diagnostic, renfort: plus, bilan: compte, defis: defier, surprise, jour, transforme, appuis, trous, place } = e.data
   const cat = indexer(catalogue(cotes))
   const resultat = transforme
-    ? chercherTransformation(transforme, inventaire, cat, options, appuis, trous)
+    ? chercherTransformation(transforme, inventaire, cat, options, appuis, trous, place)
     : surprise
     ? surprendre(inventaire, cat, options)
     : jour !== undefined

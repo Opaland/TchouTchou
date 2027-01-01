@@ -260,6 +260,17 @@ const EPSILON = 1e-6
 /** Jeu laissé entre la voie et le meuble contre lequel on la colle : de quoi absorber les arrondis. */
 const JEU_COLLE = 1e-6
 
+/** Vrai si le circuit, posé exactement là, ne sort pas des murs et ne touche aucun meuble. */
+export function tientIci(circuit: Circuit, cat: Catalogue, piece: Piece, largeurVoie: number, pose: PoseCircuit): boolean {
+  const r = largeurVoie / 2
+  const garde = r + (r - Math.sqrt(Math.max(0, r * r - (PAS_VOIE / 2) ** 2)))
+  return echantillonner(circuit, cat, PAS_VOIE).every((p) => {
+    const { x, y } = poser(p, pose)
+    if (x < r - EPSILON || y < r - EPSILON || x > piece.largeur - r + EPSILON || y > piece.profondeur - r + EPSILON) return false
+    return piece.meubles.every((m) => Math.hypot(Math.max(m.x - x, 0, x - m.x - m.largeur), Math.max(m.y - y, 0, y - m.y - m.profondeur)) >= garde)
+  })
+}
+
 /** Positions triées sur un axe : la grille régulière (ou la seule position centrée), puis celles de `collees` qui tiennent entre les murs. */
 function positions(origine: number, jeu: number, cases: number, milieu: number, collees: number[]): { coord: number[]; grille: Uint8Array } {
   if (cases === 0) return { coord: [origine + milieu], grille: new Uint8Array([1]) }

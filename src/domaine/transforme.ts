@@ -7,6 +7,7 @@
  */
 import { avancer, compter, dejaPoses, emprise, milieu, nombreDeRails, tracer, type Catalogue, type Circuit, type Element, type Pose } from './circuit'
 import { decoder, encoder } from './partage'
+import { poser as posePiece, tientIci, type Piece, type PoseCircuit } from './piece'
 import type { Inventaire } from './pieces'
 import { MIROIR, RETOUR, signature, traduire } from './signature'
 import { ECART_JUMEAUX, proposer, squelette, type OptionsSolveur } from './solveur'
@@ -62,8 +63,20 @@ const CASE = 50
 /** Une case du tapis, en un seul nombre : 1 000 cases de côté suffisent à 50 m. */
 const caseDe = (i: number, j: number) => (i + 500) * 1000 + j + 500
 
-/** La pose du second circuit qui laisse le plus de rails du premier à leur place. */
-export function superposer(a: readonly Element[], b: readonly Element[], cat: Catalogue, trous: readonly number[] = []): Superposition {
+/** Où le circuit monté est posé dans « Ma pièce ». */
+export interface Place {
+  piece: Piece
+  largeurVoie: number
+  pose: PoseCircuit
+}
+
+/** Où tombe dans la pièce un second circuit qui commence à `origine` dans le repère du premier, posé en `pose`. */
+export function poseDansLaPiece(pose: PoseCircuit, origine: Pose): PoseCircuit {
+  return { ...posePiece(origine, pose), rotation: (((pose.rotation - origine.cap) % 360) + 360) % 360 }
+}
+
+/** La pose du second circuit qui laisse le plus de rails du premier à leur place, parmi celles que `admise` accepte. */
+export function superposer(a: readonly Element[], b: readonly Element[], cat: Catalogue, trous: readonly number[] = [], admise?: (origine: Pose) => boolean): Superposition {
   const anciens = rails(a, cat, trous)
   const neufs = rails(b, cat)
   const grille = new Map<number, Rail[]>()
@@ -126,7 +139,7 @@ export function superposer(a: readonly Element[], b: readonly Element[], cat: Ca
   for (const { origine, auPlus } of candidates) {
     if (auPlus <= meilleur.paires.length || meilleur.paires.length === Math.min(anciens.length, neufs.length)) break
     const trouvees = paires(origine)
-    if (trouvees.length > meilleur.paires.length) meilleur = { origine, paires: trouvees }
+    if (trouvees.length > meilleur.paires.length && (admise?.(origine) ?? true)) meilleur = { origine, paires: trouvees }
   }
   return meilleur
 }
@@ -241,7 +254,7 @@ function jumeaux(a: Circuit, b: Circuit, cat: Catalogue): boolean {
  * garde un seul rail. `appuis` : la caisse avec laquelle le guide a réparti les appuis du circuit monté.
  * `trous` : les rangs des rails introuvables au montage, qui ne sont pas sur le tapis.
  */
-export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
+export function transformer(depart: Circuit, candidats: readonly Circuit[], inv: Inventaire, cat: Catalogue, appuis: Inventaire = inv, trous: readonly number[] = [], place?: Place): Transformation | null {
   let meilleur: { circuit: Circuit; pose: Superposition; gestes: number } | null = null
   const anciens = rails(depart.elements, cat, trous)
   for (const candidat of candidats) {
@@ -253,7 +266,8 @@ export function transformer(depart: Circuit, candidats: readonly Circuit[], inv:
       const espoir = auMieux(anciens, neufs)
       const total = anciens.length + neufs.length
       if (meilleur && (espoir < meilleur.pose.paires.length || (espoir === meilleur.pose.paires.length && total - 2 * espoir >= meilleur.gestes))) continue
-      const pose = superposer(depart.elements, elements, cat, trous)
+      const ici = place && ((origine: Pose) => tientIci({ id: '', nom: '', elements }, cat, place.piece, place.largeurVoie, poseDansLaPiece(place.pose, origine)))
+      const pose = superposer(depart.elements, elements, cat, trous, ici)
       const garde = pose.paires.length
       if (garde === 0) continue
       const code = encoder({ ...candidat, elements })
@@ -286,11 +300,11 @@ export function caisseAvecLeTapis(depart: Circuit, inv: Inventaire, cat: Catalog
  * La caisse compte au moins les rails et les appuis qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
  * `appuis` : la caisse supposée par le guide (le tunnel d'un coffret courant quand rien n'est saisi).
  */
-export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
+export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv, trous: readonly number[] = [], place?: Place): Transformation | null {
   const caisse = caisseAvecLeTapis(depart, inv, cat, appuis, trous)
   const chercher = (taille?: number) => {
     const lot = proposer(caisse, cat, { ...options, nombre: PROPOSITIONS, taille })
-    return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis, trous)
+    return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis, trous, place)
   }
   return chercher(nombreDeRails(depart.elements)) ?? chercher()
 }

@@ -17,6 +17,7 @@ import { Icone } from './Icone'
 import { useLecture } from './lecture'
 import { Picto } from './Picto'
 import { PlanTransforme } from './PlanTransforme'
+import { poseDe } from './pose'
 import { useTapis } from './sorties'
 import { typo } from './typo'
 import { useEcranAllume } from './veille'
@@ -46,7 +47,10 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     // Une pièce introuvable au montage ne se redemande pas.
     for (const [id, n] of Object.entries(rangement?.manque ?? {})) if (stock[id] !== undefined) stock[id] = Math.max(0, stock[id] - n)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
-    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous } satisfies Demande
+    // Le nouveau circuit se monte là où est l'ancien : il doit y tenir (issue 1082).
+    const pose = piece && poseDe(monte, cat, piece, cotes.largeur, circuit).pose
+    const place = piece && pose ? { piece, largeurVoie: cotes.largeur, pose } : undefined
+    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous, place } satisfies Demande
   })
   const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse }))
   // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
@@ -59,7 +63,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
       ouvrier?.terminate()
       if (!parti) setTrouve(t)
     }
-    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous))
+    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous, demande.place))
     try {
       ouvrier = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
       ouvrier.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Transformation | null)
