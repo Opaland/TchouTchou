@@ -57,11 +57,11 @@ test('un circuit reçu par lien puis monté est reconnu dans Idées : cœur enfo
   await expect(page.locator('.idee')).toHaveCount(1)
   const idee = carte(page, 'Le petit tour')
   await expect(idee.locator('.marque-monte')).toHaveText('Déjà monté')
-  await expect(idee.locator('.coeur')).toHaveAttribute('aria-pressed', 'true')
+  await expect(idee.locator('.coeur')).toHaveAttribute('data-garde', 'true')
   await expect(idee.locator('.coeur')).toHaveText('Ne plus garder')
   // Le cœur agit sur le circuit gardé, pas sur un double.
   await deuxAppuis(idee.locator('.coeur'))
-  await expect(idee.locator('.coeur')).toHaveAttribute('aria-pressed', 'false')
+  await expect(idee.locator('.coeur')).toHaveAttribute('data-garde', 'false')
   expect(await gardes(page)).toEqual([])
   // Et se raviser rend le circuit avec son histoire.
   await unTemps(page)
@@ -78,7 +78,7 @@ test('un lien vers un circuit déjà gardé sous un autre nom ouvre une fiche au
   await page.goto('/#circuit=DDDDDDDD&nom=Cadeau')
   await recharger(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Cadeau' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('data-garde', 'true')
   await expect(page.locator('.fiche .marque-monte')).toHaveText('Monté 2 fois, hier')
   // Le cœur défait et refait le circuit gardé : il revient sous son nom à lui, pas sous celui du lien.
   await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
@@ -196,7 +196,7 @@ test('« Ne plus garder » dans Mes circuits : la carte reste en place et « Gar
   expect({ ...apres, y: 0 }).toEqual({ ...place!, y: 0 })
   expect(Math.abs(apres.y - place!.y)).toBeLessThan(1)
   const reprendre = page.getByRole('button', { name: 'Garder le circuit Rond', exact: true })
-  await expect(reprendre).toHaveAttribute('aria-pressed', 'false')
+  await expect(reprendre).toHaveAttribute('data-garde', 'false')
   // Retiré, il pâlit : on voit qu'il partira. Repris, il retrouve ses couleurs.
   await expect(carte(page, 'Rond').locator('.apercu')).toHaveCSS('opacity', '0.55')
   await unTemps(page)

@@ -133,7 +133,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
             <p>{typo('C’est le même tracé : vos rails suffisent pour le monter deux fois.')}</p>
           ) : (
             <div className="actions">
-              <button type="button" className="bouton" aria-pressed={Boolean(garde)} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? second))}>
+              <button type="button" className="bouton" data-garde={Boolean(garde)} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? second))}>
                 <Icone nom="coeur" />
                 {garde ? (coeur.arme ? 'Oui, retirer le deuxième' : 'Ne plus garder le deuxième') : 'Garder le deuxième'}
               </button>

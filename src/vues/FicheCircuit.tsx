@@ -633,7 +633,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
+        <button type="button" className="bouton" data-garde={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>

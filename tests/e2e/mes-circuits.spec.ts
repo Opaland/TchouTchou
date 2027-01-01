@@ -93,7 +93,7 @@ test('200 circuits gardés : un cœur touché ne redessine pas les 199 autres (i
       coeur.click()
       await new Promise((r) => setTimeout(r, 500))
       appuis.push(await mesurer(() => coeur.click()))
-      if (coeur.getAttribute('aria-pressed') !== 'false') throw new Error('le circuit n’a pas été retiré')
+      if (coeur.getAttribute('data-garde') !== 'false') throw new Error('le circuit n’a pas été retiré')
     }
     return { liste: Math.min(...listes), appui: Math.min(...appuis) }
   })

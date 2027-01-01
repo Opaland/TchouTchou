@@ -32,7 +32,7 @@ test('« On l’a monté ! » depuis la fiche : la marque se retrouve partout, m
   await expect(page.getByRole('status').filter({ hasText: 'Bravo, tu l’as monté !' })).toBeVisible()
   expect((await page.locator('.fete').getByRole('button', { name: 'Annuler' }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
   // Marquer un circuit le garde aussi.
-  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Ne plus garder ce circuit' })).toHaveAttribute('data-garde', 'true')
 
   await page.getByRole('button', { name: 'Retour aux circuits' }).click()
   await expect(carte(page, 'Le petit tour').locator('.marque-monte')).toHaveText('Déjà monté')
@@ -70,7 +70,7 @@ test('un appui par erreur s’annule', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'C’est annulé.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeDisabled()
   // Il n'était pas gardé avant l'appui : il ne l'est plus après l'annulation.
-  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('data-garde', 'false')
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris)).toEqual([])
 
   // Après l'annulation, le bouton sert de nouveau.
