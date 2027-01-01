@@ -2,11 +2,12 @@ import '../styles/transforme.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { signature, type OptionsSolveur } from '../domaine/solveur'
-import { chercherTransformation, type Geste, type Transformation } from '../domaine/transforme'
+import { chercherTransformation, poseDansLaPiece, type Geste, type Transformation } from '../domaine/transforme'
 import { appuisPoses } from '../domaine/validation'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { garderSens } from '../etat/sensTapis'
 import { direSurCircuit } from '../etat/titre'
 import { garderTransformation, oublierTransformation, transformationGardee } from '../etat/transformationGardee'
 import type { Demande, Reponse } from '../solveur.worker'
@@ -17,7 +18,7 @@ import { Icone } from './Icone'
 import { useLecture } from './lecture'
 import { Picto } from './Picto'
 import { PlanTransforme } from './PlanTransforme'
-import { poseDe } from './pose'
+import { poseDe, useSens } from './pose'
 import { useTapis } from './sorties'
 import { typo } from './typo'
 import { useEcranAllume } from './veille'
@@ -88,6 +89,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   const total = trouve?.pas.length ?? 0
   const fini = Boolean(trouve) && geste >= total
   const courant = trouve?.pas[geste]
+  const sensDuPlan = useSens(monte, cat, cotes.largeur, false)
   const appuis = useMemo(() => appuisPoses(monte, cat, caisse, cotes.largeur), [monte, cat, caisse, cotes.largeur])
   const resume = trouve
     ? `Laisse ${rails(trouve.gardes.length)} en place. Tu en enlèves ${trouve.enlever.length}, puis tu en poses ${trouve.poser.length}.`
@@ -128,6 +130,8 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
 
   /** Tous les gestes faits, le nouveau circuit est sur le tapis : il se note monté, comme au bout du guide (issue 1084). */
   const voir = (nouveau: Circuit) => {
+    // Sa fiche le dessine tourné comme il est resté sur le tapis (issue 1081).
+    garderSens(nouveau, poseDansLaPiece({ x: 0, y: 0, rotation: sensDuPlan }, trouve!.origine).rotation)
     // La fiche d'abord : ouvrir efface le bravo, qu'on veut voir avec son « Annuler ».
     ouvrir(nouveau)
     // « Jeu tranquille » : ni drapeau ni fête, mais c'est lui qu'on rangera.

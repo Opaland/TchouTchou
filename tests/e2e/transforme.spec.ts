@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arriver, arriverAvec, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
 import { caisses50 } from '../unit/caisses'
+import { semerAuPremierChargement } from './memoire'
+import { decoder, encoder } from '../../src/domaine/partage'
+import { catalogue, COTES_DEFAUT, indexer } from '../../src/domaine/pieces'
+import { transformer } from '../../src/domaine/transforme'
+import { CLE_TRANSFORME } from '../../src/etat/transformationGardee'
 
 const bouton = (page: Page, nom: string) => page.getByRole('button', { name: nom, exact: true })
 const images = process.env.IMAGES_TRANSFORME
@@ -274,4 +279,34 @@ test('avec « Ma pièce » dessinée, la recherche reçoit l’endroit où le ci
   await expect(bouton(page, 'C’est parti')).toBeVisible()
   const place = await page.evaluate(() => (window as unknown as { place: unknown }).place)
   expect(place).toMatchObject({ piece: { largeur: 3000, profondeur: 2500 }, pose: { x: expect.any(Number), y: expect.any(Number), rotation: 0 } })
+})
+
+test('la fiche du nouveau circuit le montre tourné comme sur le tapis (issue 1081)', async ({ page }) => {
+  // La transformation au bout de ses gestes, le nouveau circuit tourné d'un quart de tour sur le tapis.
+  const cat = indexer(catalogue(COTES_DEFAUT))
+  const nouveau = { id: 'n', nom: 'Le long', elements: decoder('GGLLGGGGLLGG')! }
+  const transformation = transformer({ ...OVALE, elements: [...OVALE.elements] }, [nouveau], caisses50(1), cat)!
+  expect(transformation.origine.cap % 360).not.toBe(0)
+  const attendu = String((((-transformation.origine.cap % 360) + 360) % 360))
+  await semerAuPremierChargement(page, { inventaire: caisses50(1), graine: 1, favoris: [{ circuit: OVALE, ajoute: 1, monte: { dernier: 1764547200000, fois: 1 } }] })
+  await page.addInitScript(
+    ([cle, texte]) => {
+      if (sessionStorage.getItem('deja-transforme')) return
+      sessionStorage.setItem('deja-transforme', '1')
+      localStorage.setItem(cle!, texte!)
+    },
+    [CLE_TRANSFORME, JSON.stringify({ de: `${encoder(OVALE)} `, geste: transformation.pas.length, transformation })],
+  )
+  await page.goto('/')
+  await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Mes circuits' }).click()
+  await page.getByRole('button', { name: 'Ouvrir le circuit L’ovale' }).click()
+  await bouton(page, 'Transforme-le').click()
+  const voir = bouton(page, 'Voir le nouveau circuit')
+  await expect(voir).not.toHaveAttribute('aria-disabled')
+  await voir.click()
+  const plan = page.locator('.fiche svg.plan').first()
+  await expect(plan).toHaveAttribute('data-sens', attendu)
+  // Et encore après un rechargement.
+  await page.reload()
+  await expect(plan).toHaveAttribute('data-sens', attendu)
 })
