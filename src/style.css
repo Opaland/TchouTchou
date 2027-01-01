@@ -587,8 +587,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 /* Vide, le cadre annoncé reste dans la page sans y prendre de place. */
 .fete:not(.avis) { position: absolute; }
 .bilan { display: grid; gap: 1rem; position: relative; align-content: start; }
-.fete.avis { display: grid; gap: 0.5rem; justify-items: start; position: relative; }
-.fete [role='status'] { justify-self: stretch; display: grid; gap: 0.5rem; }
+.fete.avis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; position: relative; }
+/* Colonnes qui rétrécissent : à texte doublé, le convoi élargissait le cadre et le bravo était coupé (issue 1102). */
+.fete [role='status'] { justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 /* Il arrive parfois sous un doigt qui tape deux fois : il attend un instant avant d'obéir. */
 .montage .fete > .bouton { animation: attends 0.8s; }
 @keyframes attends { from, to { pointer-events: none; } }
@@ -596,9 +597,9 @@ h2 { font-size: 1.3rem; line-height: 1.2; font-weight: 700; margin-top: 0.5rem; 
 .fete .rappel { font-size: 0.95rem; }
 /* La fête : le drapeau planté, un train entier qui passe, six confettis. Sans animation, tout est posé. */
 .fete .decor { position: relative; display: flex; align-items: flex-end; gap: 0.8rem; height: 4.6rem; }
-.fete .fanion { color: var(--vert); font-size: 4.2rem; line-height: 0; transform-origin: 20% 100%; }
+.fete .fanion { color: var(--vert); font-size: min(4.2rem, 21vw); line-height: 0; transform-origin: 20% 100%; }
 .fete .fanion .icone { width: 1em; height: 1em; }
-.fete .convoi { display: inline-flex; align-items: flex-end; font-size: 3.4rem; line-height: 0; }
+.fete .convoi { display: inline-flex; align-items: flex-end; font-size: min(3.4rem, 17vw); line-height: 0; }
 .fete .convoi .icone { width: 1em; height: 1em; margin-right: -0.06em; color: var(--rouge); }
 /* Sans convoi (un petit train roule déjà), le drapeau se plante au milieu : pas de place vide à sa droite. Le
    convoi vide reste dans la page, hors de la mise en ligne : les confettis se rangent par leur rang. */

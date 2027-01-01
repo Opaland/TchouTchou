@@ -1,4 +1,4 @@
-import { arriver, remplirCaisse, passerLePlateau } from './entree'
+import { arriver, jeNeLaTrouvePas, passerLePlateau, remplirCaisse } from './entree'
 import { semerAuPremierChargement } from './memoire'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -227,3 +227,31 @@ test('à 390 px et texte à 200 %, aucune étape du guide ne sort de la page', a
     await page.getByRole('button', { name: 'Pièce posée' }).click()
   }
 })
+
+// La taille grossie par la page, ou par le réglage du navigateur : la fête, avec son convoi, élargissait le cadre du bravo.
+for (const comment of ['de la page', 'du navigateur'] as const) {
+  test(`fin du guide à 320, texte ${comment} à 200 %, avec des pièces manquantes : le bravo se lit en entier (issue 1102)`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'telephone')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/#circuit=GGGGGGGG&nom=Circuit')
+    if (comment === 'du navigateur') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+    else await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.getByRole('button', { name: 'Monter ce circuit' }).click()
+    await passerLePlateau(page)
+    for (let i = 0; i < 8; i++) {
+      await page.waitForTimeout(500)
+      if (i === 0) await jeNeLaTrouvePas(page)
+      else await page.getByRole('button', { name: 'Pièce posée' }).click()
+    }
+    await page.waitForTimeout(1200)
+    await page.getByRole('button', { name: 'On l’a monté !' }).click()
+    await expect(page.locator('.fete .rappel')).toBeVisible()
+    const coupes = await page.locator('.fete.avis').evaluate((cadre) => {
+      const droite = cadre.getBoundingClientRect().right
+      return [...cadre.querySelectorAll('p, p *, .fanion, .convoi')].filter((e) => e.getBoundingClientRect().right > droite + 0.5).map((e) => `${e.tagName}.${e.getAttribute('class')} ${Math.round(e.getBoundingClientRect().right - droite)}`)
+    })
+    await page.screenshot({ path: info.outputPath('fete-texte-double.png'), fullPage: true })
+    expect(coupes).toEqual([])
+    expect(await largeurDePage(page)).toBeLessThanOrEqual(320)
+  })
+}
