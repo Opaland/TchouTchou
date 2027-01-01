@@ -132,3 +132,13 @@ test('sans profil actif, pas de pastille', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Profil actif/ })).toHaveCount(0)
 })
+
+test('à 320 px, le titre des idées tient sur une ligne à côté de la pastille (issue 1111)', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await arriverAvec(page, { ...ETAT, profils: ['vert', 'rose'], profil: 'rose' })
+  await menu(page, 'Idées')
+  const titre = page.getByRole('heading', { level: 1, name: 'Idées de circuits' })
+  await expect(page.getByRole('button', { name: /^Profil actif/ })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('idees-pastille-320.png') })
+  expect(await titre.evaluate((h) => h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight))).toBeLessThan(1.5)
+})
