@@ -1,9 +1,9 @@
 {
-  "version": "1.22.0",
+  "version": "1.23.0",
   "date": "2027-01-01",
   "points": [
-    "Imprimez des cartes d’action à poser le long des rails.",
-    "Dans « Chef de gare », les animaux répondent quand on les touche.",
-    "Trois grands circuits de rêve pour les grandes caisses."
+    "Un casse-tête : fermez la boucle avec les rails donnés.",
+    "Posez des gares numérotées et imprimez l’horaire.",
+    "Dans l’atelier, remplacez une droite par un pont."
   ]
 }

@@ -21,6 +21,36 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.23.0 — 1er janvier 2027
+
+Construire avec ses vrais rails : un casse-tête, des gares, une droite qu’on remplace.
+
+### L’application
+
+#### Nouveautés
+
+- **Casse-tête** (dans « Les défis ») : un circuit est posé à moitié, vous avez juste les rails qu’il
+  faut pour fermer la boucle, avec un indice à la demande (issue 70, première version).
+- **Gares et horaire** : posez deux à quatre gares numérotées sur un circuit, suivez le train de l’une
+  à l’autre et imprimez la fiche en images (issue 60).
+- Dans l’atelier, « Remplacer par… » change une droite pour un pont ou d’autres droites sans rouvrir
+  la boucle (issue 67, en partie).
+- Au bout du guide, un signe à côté de « Et maintenant ? » annonce la suite (issue 1039).
+- La feuille des cartes d’action explique les cinq gestes (issue 1114).
+
+#### Corrections
+
+- Montage à deux : à grand texte et sur petit écran, les rôles restent côte à côte et les longs
+  prénoms restent lisibles (issues 1091 en partie, 1118).
+- « Transforme-le » repris vérifie que le circuit tient toujours dans « Ma pièce » (issue 1106).
+- Deux idées du même nom se distinguent aussi par leur pont ou leurs courbes (issue 1058).
+- En très grand texte : « Annuler » ne cache plus le drapeau de la fête couché, « C’est parti » reste
+  à l’écran (issues 1116, 1099 en partie).
+- « On arrête » a son propre dessin (issue 1115).
+- Réglages : case du plateau plus grande, raccourci vers « Revenir au circuit en bois » (issues 1117,
+  1093).
+- Sur ordinateur, les circuits de rêve ont de plus grandes images (issue 1119).
+
 ## 1.22.0 — 1er janvier 2027
 
 Jouer autour des vrais rails : des cartes d’action, des animaux qui répondent, de grands rêves.
