@@ -103,3 +103,12 @@ test('après « On l’a monté ! », « On arrête » est parmi les suites, une
   await expect(page.locator('.apres-montage').getByRole('button', { name: 'On arrête' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'On arrête' })).toHaveCount(1)
 })
+
+test('en relief aussi, « On arrête » est près du train, avant même « On l’a monté ! » (issue 1096)', async ({ page }) => {
+  await page.goto(ROND)
+  await page.getByRole('button', { name: 'En relief' }).click()
+  const arret = page.getByRole('button', { name: 'On arrête' })
+  await expect(arret).toHaveCount(1)
+  await arret.click()
+  await expect(page.locator('.depot')).toBeVisible()
+})

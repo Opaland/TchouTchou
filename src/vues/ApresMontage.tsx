@@ -32,7 +32,7 @@ export function ApresMontage({ circuit, eteint, sansDepot, choisir }: { circuit:
             {enCours ? 'Reprendre le rangement' : 'Ranger les pièces'}
           </button>
         )}
-        {/* Sur la fiche au plan, « On arrête » est déjà près du train. */}
+        {/* Sur la fiche, « On arrête » est déjà sous l’image, au plan comme en relief. */}
         {!sansDepot && (
           <button type="button" className="bouton entree-depot" data-suite="depot" aria-disabled={eteint || undefined} onClick={(e) => choisir('depot', e.timeStamp)}>
             <Icone nom="arret" />

@@ -523,7 +523,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         </button>
         {mode === 'plan' && boutonTrain}
         {/* Un tour complet est un point d'arrêt (issue 38). Il reste là une fois monté : rien ne bouge au-dessus du doigt. */}
-        {mode === 'plan' && boutonTrain && (
+        {aUnTour(suivi, cat) && (
           <button type="button" className="bouton entree-depot" data-suite="depot" onClick={() => setSuite('depot')}>
             <Icone nom="arret" />
             On arrête
@@ -579,7 +579,7 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
         <BoutonMonte circuit={circuit} monte={monte} />
       </Miroir>
       <Fete circuit={circuit} sansTrain={Boolean(train?.roule)} />
-      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={mode === 'plan' && Boolean(boutonTrain)} />}
+      {(monte || aRangerIci) && <ApresMontage circuit={circuit} choisir={setSuite} sansDepot={aUnTour(suivi, cat)} />}
       {/* Sous le plan et l'action : au-dessus, il pousserait les commandes du train hors de l'écran. */}
       {recu === circuit.id && (
         <p className="note note-recu" role="status">

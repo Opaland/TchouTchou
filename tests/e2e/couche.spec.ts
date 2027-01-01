@@ -38,8 +38,8 @@ test.describe('au doigt', () => {
       await page.getByRole('button', { name: 'Dans la locomotive' }).click()
       await expect(scene(page)).toHaveAttribute('data-plein', 'true')
       expect(await horsDePortee(page)).toEqual([])
-      await page.getByRole('button', { name: 'Arrêt' }).tap()
-      await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+      await page.getByRole('button', { name: 'Arrêt', exact: true }).tap()
+      await expect(page.getByRole('button', { name: 'Arrêt', exact: true })).toHaveAttribute('aria-pressed', 'true')
     })
   }
 
@@ -72,8 +72,8 @@ test.describe('au doigt', () => {
       await expect(page.getByRole('button', { name: 'Klaxon du train' })).toBeInViewport({ ratio: 1 })
       expect(await horsDePortee(page)).toEqual([])
       await expect(page.getByRole('button', { name: 'En relief' })).toBeInViewport({ ratio: 0.9 })
-      await page.getByRole('button', { name: 'Arrêt' }).tap()
-      await expect(page.getByRole('button', { name: 'Arrêt' })).toHaveAttribute('aria-pressed', 'true')
+      await page.getByRole('button', { name: 'Arrêt', exact: true }).tap()
+      await expect(page.getByRole('button', { name: 'Arrêt', exact: true })).toHaveAttribute('aria-pressed', 'true')
     })
   }
 
