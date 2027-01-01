@@ -43,7 +43,13 @@ export function garder(favoris: Favori[], circuit: Circuit, instant: number): Fa
 export function retirer(favoris: Favori[], circuit: Circuit): Favori[] {
   const deja = trouver(favoris, circuit)
   if (!deja?.monte) return favoris
-  return favoris.map((f) => (f === deja ? { circuit: f.circuit, ajoute: f.ajoute } : f))
+  // Tout le reste demeure, à qui est le circuit compris.
+  return favoris.map((f) => {
+    if (f !== deja) return f
+    const sans = { ...f }
+    delete sans.monte
+    return sans
+  })
 }
 
 /** « Ne plus garder » : le circuit sort de la boîte, mais on retient ce qu'il était. */
@@ -147,6 +153,9 @@ export function compteur(favoris: Favori[], retires = 0): string {
   if (faits === total) return total === 1 ? 'Ton circuit est monté' : `Les ${total} circuits sont montés`
   return `${faits} ${faits > 1 ? 'circuits montés' : 'circuit monté'} sur ${total}`
 }
+
+/** Le préféré des préférés : le plus souvent monté, le plus récent à égalité (issue 86). */
+export const lePrefere = (favoris: Favori[]): Circuit | null => ranger(favoris).preferes[0]?.circuit ?? null
 
 /** Refait au moins une fois : c'est un préféré. */
 const PREFERE = 2

@@ -34,7 +34,7 @@ function apport(ici: Donnees, { donnees }: Completion): string {
   const plus: Contenu = {
     caisses: (b.caisses ?? 1) - (a.caisses ?? 1),
     rails: b.rails - a.rails, autres: b.autres - a.autres, vehicules: b.vehicules - a.vehicules, circuits: b.circuits - a.circuits,
-    defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, decorsAilleurs: (b.decorsAilleurs ?? 0) - (a.decorsAilleurs ?? 0), piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
+    profils: (b.profils ?? 0) - (a.profils ?? 0), defis: b.defis - a.defis, etoiles: b.etoiles - a.etoiles, ecartes: b.ecartes - a.ecartes, decors: b.decors - a.decors, decorsAilleurs: (b.decorsAilleurs ?? 0) - (a.decorsAilleurs ?? 0), piece: b.piece && !a.piece, enCours: b.enCours && !a.enCours,
   }
   const detail = [
     JSON.stringify(ici.cotes) !== JSON.stringify(donnees.cotes) ? 'vos mesures de rails' : '',
@@ -54,6 +54,7 @@ export function dire(c: Contenu): string {
     c.autres > 0 ? pluriel(c.autres, 'autre', 'pièce') : '',
     c.vehicules > 0 ? pluriel(c.vehicules, 'véhicule') : '',
     c.circuits > 0 ? pluriel(c.circuits, 'circuit', 'gardé') : '',
+    c.profils ? `${pluriel(c.profils, 'profil')} par enfant` : '',
     c.decors > 0 ? pluriel(c.decors, 'décor', 'posé') : '',
     (c.decorsAilleurs ?? 0) > 0 ? `${pluriel(c.decorsAilleurs!, 'décor')} de circuits non gardés` : '',
     c.piece ? 'une pièce dessinée' : '',

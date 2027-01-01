@@ -45,7 +45,7 @@ test('après le deuxième circuit, on revient au premier, jamais gardé, avec le
   await remplirCaisse(page)
   await nom(page, 'Chercher des circuits').click()
   await nom(page, 'Ouvrir le circuit Le petit tour').click()
-  await expect(nom(page, 'Garder ce circuit')).toHaveAttribute('aria-pressed', 'false')
+  await expect(nom(page, 'Garder ce circuit')).toHaveAttribute('data-garde', 'false')
   await nom(page, 'Un deuxième circuit avec le reste').click()
   const ouvrir = nom(page, 'Ouvrir le deuxième circuit')
   const second = await page.locator('.second h3').innerText()

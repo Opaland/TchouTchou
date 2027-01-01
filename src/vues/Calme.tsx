@@ -44,7 +44,7 @@ export function Calme() {
           <div className="choix">
             {VOLUMES.map((v) => (
               <label key={v.id}>
-                <input type="radio" name={`volume-${f.id}`} checked={prefs.volumes[f.id] === v.id} onChange={() => garder({ volumes: { ...prefs.volumes, [f.id]: v.id } })} />
+                <input type="radio" name={`volume-${f.id}`} checked={prefs.volumes[f.id] === v.id} onChange={() => garder({ volumes: { ...lirePreferences().volumes, [f.id]: v.id } })} />
                 {v.nom}
               </label>
             ))}

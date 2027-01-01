@@ -22,6 +22,7 @@ import { ecartees, sansEchanges } from '../domaine/echange'
 import { echangeRetenu, retenirEchange } from '../etat/echangeRetenu'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useSansJeu, useSansRelief } from '../etat/pause'
+import { estA } from '../domaine/profils'
 import { brouillonEnCours, useMagasin, type VueCircuit } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { voieDeGarage } from '../domaine/garage'
@@ -37,6 +38,9 @@ import { NomCircuit } from './NomCircuit'
 import { DessinLoco } from './DessinLoco'
 import { DessinDecor } from './DessinDecor'
 import { ImageCircuit } from './ImageCircuit'
+import { Portiques } from './Portiques'
+import { ReperProfil } from './Profils'
+import { patronArche, portiques } from '../domaine/portiques'
 import { CleDesNumeros, hauteurDuPlan, usePlanImprime } from './PlanImprime'
 import { Partage, useLienCircuit } from './Partage'
 import { Nommer } from './Nommer'
@@ -82,7 +86,7 @@ const MODES: Array<{ id: Mode; nom: string; court: string; icone: NomIcone }> = 
 ]
 
 export function FicheCircuit({ circuit }: { circuit: Circuit }) {
-  const { cotes, inventaire, nomCaisse, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer } = useMagasin()
+  const { cotes, inventaire, nomCaisse, favoris, basculerFavori, marquage, piece, ouvrirAtelier, brouillon, brouillonAvant, dejaGarde, recu, defis, collection, reves, croiser, vignette, montage: enRoute, ajouter, direAjout, paire, refermer, profil, profils } = useMagasin()
   const tranquille = useJeuTranquille()
   // Ouvert depuis « Un deuxième circuit avec le reste » : on revient au premier, qui n'est peut-être rangé nulle part.
   const second = paire !== null && !paire.revenu
@@ -163,6 +167,17 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
     }
     sortiDeLImage.current = image
   }, [image])
+  // Les portiques à imprimer : un écran à part, d'où l'on revient sur son bouton.
+  const [portiquer, setPortiquer] = useState(false)
+  const versPortiques = useRef<HTMLButtonElement>(null)
+  const sortiDesPortiques = useRef(false)
+  useEffect(() => {
+    if (!portiquer && sortiDesPortiques.current) {
+      versPortiques.current?.scrollIntoView({ block: 'center' })
+      versPortiques.current?.focus({ preventScroll: true })
+    }
+    sortiDesPortiques.current = portiquer
+  }, [portiquer])
   // En quittant le guide, « Quitter le montage » a disparu : la fiche se rouvre par le haut, le focus sur son titre.
   const titre = useRef<HTMLHeadingElement>(null)
   const sortiDuGuide = useRef(false)
@@ -203,6 +218,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const adapte = echange?.code === code ? echange.elements : null
   const suivi = useMemo(() => (adapte ? { ...circuit, elements: adapte } : circuit), [circuit, adapte])
   const croise = suivi.elements.some(enBiais)
+  const places = useMemo(() => portiques(suivi, cat, cotes.largeur), [suivi, cat, cotes.largeur])
+  const archeImprimable = patronArche(cotes.largeur, cotes.hauteurPont) !== null
   // C'est déjà ce circuit-ci qu'on retouche : on y retourne.
   const dejaLui = enCours?.origine === encoder({ ...suivi, elements: versGestes(suivi.elements) })
   // Revenu du deuxième circuit, tout est rendu : le reste de la caisse peut changer sans y ramener de nouveau.
@@ -215,7 +232,8 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   const { qr } = useLienCircuit(suivi)
   // Le même circuit venu d'un autre tirage ou d'un lien est déjà gardé : on ne le range pas deux fois.
   const garde = useMemo(() => trouver(favoris, circuit), [favoris, circuit])
-  const aime = Boolean(garde)
+  // Gardé par un autre profil seulement (issue 17) : pour celui qui joue, il reste à garder.
+  const aime = Boolean(garde && estA(garde, profil, profils))
   const coeur = useDeuxGestes(aime)
   const { ecartes, basculerEcart } = useMagasin()
   const ecarte = useMemo(() => estEcarte(ecartes, circuit), [ecartes, circuit])
@@ -363,11 +381,13 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
   if (pieceOuverte) return <MaPiece key={pieceVenue} circuit fermer={() => montrerPiece(false)} />
   if (decorer) return <Decorer circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} fermer={() => setDecorer(false)} />
   if (garer && garage) return <VoieDeGarage circuit={suivi} cat={cat} largeur={cotes.largeur} voie={garage} fermer={() => setGarer(false)} />
+  if (portiquer) return <Portiques circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} hauteurPont={cotes.hauteurPont} places={places} fermer={() => setPortiquer(false)} />
   if (image) return <ImageCircuit circuit={suivi} origine={circuit} cat={cat} largeur={cotes.largeur} tunnel={abris} decors={decors} fermer={() => setImage(false)} />
 
   return (
     <>
     <section className="page fiche">
+      <ReperProfil />
       <button type="button" className="retour" onClick={refermer}>
         <Icone nom="retour" />
         {second ? 'Retour au premier circuit' : defis ? 'Retour aux défis' : collection ? 'Retour à la collection' : reves ? 'Retour aux rêves' : croiser ? 'Retour au croisement' : 'Retour aux circuits'}
@@ -599,7 +619,18 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
             <Icone nom="images" />
             Image et coloriage
           </button>
+          {infos.defauts.length === 0 && places.length > 0 && archeImprimable && (
+            <button type="button" className="bouton entree-portiques" ref={versPortiques} onClick={() => setPortiquer(true)}>
+              <Icone nom="portique" />
+              Portiques à imprimer
+            </button>
+          )}
         </div>
+        {infos.defauts.length === 0 && places.length > 0 && !archeImprimable && (
+          <p className="note portiques-trop-hauts">
+            {typo(`Pas de portiques à imprimer : avec un pont de ${String(cotes.hauteurPont / 10).replace('.', ',')} cm de haut, la bande de papier d’une arche serait plus longue qu’une feuille.`)}
+          </p>
+        )}
       </section>
 
       {/* Trop de tunnels posés : le tableau le compte comme la note, et dit ce qu'il en manque (issue 876). */}
@@ -610,12 +641,12 @@ export function FicheCircuit({ circuit }: { circuit: Circuit }) {
       )}
 
       <div className="actions">
-        <button type="button" className="bouton" aria-pressed={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
+        <button type="button" className="bouton" data-garde={aime} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? circuit))}>
           <Icone nom="coeur" />
           {aime ? (coeur.arme ? 'Oui, retirer ce circuit' : 'Ne plus garder ce circuit') : 'Garder ce circuit'}
         </button>
       </div>
-      {garde && <NomCircuit circuit={circuit} />}
+      {aime && <NomCircuit circuit={circuit} />}
       <div className="actions">
         {/* L'atelier pose une voie à la fois : il ne sait pas repasser sur les Y d'un croisement. */}
         {!croise && (

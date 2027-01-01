@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { compter, nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
+import { compter, emprise, nombreDeRails, tracer, type Circuit } from '../../src/domaine/circuit'
 import { decoder, encoder } from '../../src/domaine/partage'
 import { proposer } from '../../src/domaine/solveur'
 import { signature } from '../../src/domaine/signature'
+import { placer } from '../../src/domaine/piece'
 import { caisses50 } from './caisses'
 import { catalogue, COFFRET_ESSAI, COTES_DEFAUT, indexer, type Inventaire } from '../../src/domaine/pieces'
 import { chercherTransformation, superposer, transformer } from '../../src/domaine/transforme'
@@ -37,11 +38,39 @@ describe('superposer deux circuits', () => {
     }
   })
 
+  it('un seul rail à garder au milieu d’un long circuit est trouvé, où qu’il soit', () => {
+    const petite = { piece: 'courbe-petite', sens: 1 } as const
+    for (let rang = 0; rang < 36; rang++) {
+      const long = decoder('L'.repeat(36))!
+      long[rang] = petite
+      expect(superposer([petite], long, cat).paires, `rang ${rang}`).toEqual([[0, rang]])
+    }
+  })
+
   it('un grand circuit reste calculé vite', () => {
     const grand = decoder('GGGG' + 'L'.repeat(140) + 'GGGG' + 'L'.repeat(140))!
     const depart = performance.now()
     expect(superposer(grand, grand, cat).paires).toHaveLength(grand.length)
     expect(performance.now() - depart).toBeLessThan(2000)
+  })
+})
+
+describe('dans « Ma pièce », à l’endroit où le circuit est posé (issue 1082)', () => {
+  // Une pièce juste assez grande pour l'ovale, posé en son milieu : l'ovale allongé n'y tient pas à cet endroit.
+  const chercher = (marge: number) => {
+    const posee = placer(circuit(OVALE), cat, { largeur: 5000, profondeur: 5000, meubles: [] }, COTES_DEFAUT.largeur, [0])!
+    const e = emprise(circuit(OVALE), cat, COTES_DEFAUT.largeur)
+    const piece = { largeur: e.largeur + 2 * marge, profondeur: e.profondeur + 2 * marge, meubles: [] }
+    const ici = { ...posee, x: posee.x - (5000 - piece.largeur) / 2, y: posee.y - (5000 - piece.profondeur) / 2 }
+    return transformer(circuit(OVALE), [circuit(LONG)], CAISSE, cat, CAISSE, [], { piece, largeurVoie: COTES_DEFAUT.largeur, pose: ici })
+  }
+
+  it('ne propose pas un circuit qui, à cet endroit, sortirait de la pièce', () => {
+    expect(chercher(20)).toBeNull()
+  })
+
+  it('le propose quand il y a la place autour', () => {
+    expect(chercher(600)!.gardes).toHaveLength(6)
   })
 })
 

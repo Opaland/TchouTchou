@@ -126,7 +126,9 @@ test('« Gare » appuyé à quai : le train annonce son tour (issue 418)', async
   await expect(page.locator('.voyage')).toContainText('montent')
   await page.getByRole('button', { name: 'Aller à la gare' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'fait un tour, puis revient' })).toHaveCount(1)
-  await expect(page.locator('.voyage')).toContainText('Un tour !')
+  // Il part : ce tour-là n'est pas encore bouclé, l'écran ne doit pas l'annoncer (issue 1056).
+  await expect(page.locator('.voyage')).toContainText('On y va !')
+  await expect(page.locator('.voyage')).not.toContainText('Un tour !')
 })
 
 test('arrêté juste après le quai : « Trop loin ! », et « Gare » appelle le doigt (issue 375)', async ({ page }) => {

@@ -59,7 +59,7 @@ test('dans une pièce dessinée, une idée déjà montée garde son drapeau et s
   await expect(page.locator('.idee').last()).toHaveAttribute('data-signature', forme)
   await expect(montee.locator('.pose.compact .plan-piece [data-voie]')).toBeVisible()
   await expect(montee.locator('.mesures-idee')).toContainText(/\d+\s×\s\d+\scm une fois posé/)
-  await expect(montee.getByRole('button', { name: /^Ne plus garder/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(montee.getByRole('button', { name: /^Ne plus garder/ })).toHaveAttribute('data-garde', 'true')
 
   // Au lot suivant, ni lui ni les cinq autres ne reviennent, et tout tient encore dans la pièce.
   const vus = await page.locator('.idee').evaluateAll((l) => l.map((c) => c.getAttribute('data-signature')))
@@ -125,7 +125,7 @@ test('une idée de même forme qu’un circuit inventé et nommé dit son nom : 
   await expect(carte.getByRole('heading', { level: 2 })).toHaveText('Le petit tour')
   await expect(carte.locator('.deja-garde')).toHaveText(/^Déjà gardé\s: Circuit de Léo$/)
   const coeur = carte.locator('.coeur')
-  await expect(coeur).toHaveAttribute('aria-pressed', 'true')
+  await expect(coeur).toHaveAttribute('data-garde', 'true')
   await expect(coeur).toHaveAccessibleName('Ne plus garder le circuit Circuit de Léo')
   // Retiré en connaissance de cause, il se reprend sous son nom tant qu'on ne quitte pas les idées.
   await deuxAppuis(coeur)

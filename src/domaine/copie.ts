@@ -37,7 +37,7 @@ export function ecrireCopie(d: Donnees, maintenant: number, jeu?: object, appuis
   // Pendant un défi, c'est le circuit personnel mis de côté qui part, pas l'essai du défi.
   const brouillon = d.horsDefi ? d.horsDefi.brouillon : d.brouillon
   const autresCaisses = d.autresCaisses.map(({ id, nom, inventaire, materiel }) => ({ id, nom, inventaire, materiel }))
-  const donnees = { idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined, ...lireConforts(conforts) }
+  const donnees = { idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, profils: d.profils.length > 0 ? d.profils : undefined, piece: d.piece, brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, jeu, appuisLents: appuisLents || undefined, ...lireConforts(conforts) }
   return sansCle(JSON.stringify({ application: APPLICATION, format: autresCaisses.length > 0 ? FORMAT : 1, date: new Date(maintenant).toISOString(), donnees }, null, 1))
 }
 
@@ -53,7 +53,7 @@ const SAUVEGARDE = '{"state":{'
 
 /** Remet d'aplomb ce qu'un fichier contient ; seules les choses qu'une copie contient sont relues, le reste repart de zéro. */
 function relire(d: Objet, maintenant: number): Donnees {
-  const sain = assainir({ idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses: d.autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, espace: d.espace, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: d.cotesRevues }, maintenant)
+  const sain = assainir({ idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses: d.autresCaisses, inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, profils: d.profils, piece: d.piece, espace: d.espace, brouillon: d.brouillon, defisReussis: d.defisReussis, ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, cotesRevues: d.cotesRevues }, maintenant)
   const connues = (inv: Inventaire): Inventaire => Object.fromEntries(Object.entries(inv).filter(([id, q]) => CATALOGUE.has(id) && q > 0))
   const inventaire = connues(sain.inventaire)
   // « Annuler » ne passe pas par un fichier : ce qu'il rendrait n'y est pas.
@@ -111,6 +111,8 @@ export interface Contenu {
   /** Locomotives, wagons et voitures de « Mes trains ». */
   vehicules: number
   circuits: number
+  /** Les profils par enfant (issue 17), quand il y en a. */
+  profils?: number
   /** Les défis réussis, donc les étoiles gagnées. */
   defis: number
   /** Les étoiles de « Ma collection » gagnées avec des circuits qu'on ne garde plus. */
@@ -127,7 +129,7 @@ export interface Contenu {
 }
 
 /** Ce qu'une copie (ou l'appareil) contient, pour qu'un parent compare d'un coup d'œil ce qu'il remplace. */
-export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes' | 'decors'> & Partial<Pick<Donnees, 'autresCaisses'>>): Contenu {
+export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'montesRetires' | 'ecartes' | 'decors'> & Partial<Pick<Donnees, 'autresCaisses' | 'profils'>>): Contenu {
   const caisses = [{ inventaire: d.inventaire, materiel: d.materiel }, ...(d.autresCaisses ?? [])]
   const somme = (compter: (c: (typeof caisses)[number]) => number) => caisses.reduce((s, c) => s + compter(c), 0)
   const rails = somme((c) => totalVoie(c.inventaire, CATALOGUE))
@@ -135,7 +137,7 @@ export function contenu(d: Pick<Donnees, 'inventaire' | 'materiel' | 'favoris' |
   const poses = Object.values(d.decors).reduce((s, l) => s + l.length, 0)
   const siens = poses === 0 ? new Set() : new Set(d.favoris.map((f) => decorsDu(d.decors, f.circuit, CATALOGUE).cle))
   const decors = Object.entries(d.decors).reduce((s, [cle, l]) => s + (siens.has(cle) ? l.length : 0), 0)
-  return { ...(caisses.length > 1 ? { caisses: caisses.length } : {}), rails, autres: tout - rails, vehicules: somme((c) => totalMateriel(c.materiel)), circuits: d.favoris.length, defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors, ...(poses > decors ? { decorsAilleurs: poses - decors } : {}), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
+  return { ...(caisses.length > 1 ? { caisses: caisses.length } : {}), rails, autres: tout - rails, vehicules: somme((c) => totalMateriel(c.materiel)), circuits: d.favoris.length, ...(d.profils?.length ? { profils: d.profils.length } : {}), defis: d.defisReussis.length, etoiles: d.montesRetires.length, ecartes: d.ecartes.length, decors, ...(poses > decors ? { decorsAilleurs: poses - decors } : {}), piece: d.piece !== null, enCours: (d.brouillon?.elements.length ?? 0) > 0 }
 }
 
 /** « Caisse n° 2 (été) » devient « caisse-n-2-ete » : un nom que tous les appareils acceptent. */

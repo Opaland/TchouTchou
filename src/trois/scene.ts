@@ -48,6 +48,8 @@ export interface OptionsScene {
   allure?: Allure
   /** Les véhicules que la famille a comptés ; rien de compté : le train de toujours. */
   materiel?: Materiel
+  /** La couleur du profil qui joue (issue 17). */
+  robe?: string
   /** Les tunnels à poser dans le paysage ; un seul d'ordinaire. */
   tunnels?: number
   /** La caisse : elle dit si c'est un pilier ou un tunnel qui tient chaque bout de pont. */
@@ -422,7 +424,7 @@ export function creerScene(toile: HTMLCanvasElement, circuit: Circuit, cat: Cata
     // Le compte de la caisse dit combien de véhicules suivent, le modèle à quoi ils ressemblent ;
     // le train ne dépasse jamais ce que la voie peut porter sans qu'il rattrape sa queue.
     const genres = composerTrain(materiel, modele, portante)
-    train = genres.map((genre, i) => (genre === 'locomotive' ? creerLocomotive(modele) : creerWagon(modele, i - 1, genre)))
+    train = genres.map((genre, i) => (genre === 'locomotive' ? creerLocomotive(modele, options.robe) : creerWagon(modele, i - 1, genre, options.robe)))
     reculs = reculsDeLaRame(train)
     for (const v of train) {
       v.groupe.visible = roulable

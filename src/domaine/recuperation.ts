@@ -3,6 +3,7 @@ import type { Circuit } from './circuit'
 import { CIRCUITS_DECORES_MAX } from './decor-pose'
 import { ECARTES_MAX, estEcarte } from './ecartes'
 import { COTES_DEFAUT, type Cotes, type Inventaire } from './pieces'
+import { assainirProfils } from './profils'
 import { DEFIS_MAX, FAVORIS_MAX, MEMOIRE_MAX, type Donnees, type Favori } from './sauvegarde'
 import { signature } from './solveur'
 
@@ -82,6 +83,8 @@ function ajouterFavoris(ici: Favori[], lus: Favori[]): { favoris: Favori[]; sans
       const garde = favoris[deja]!
       // Déjà gardé : seule la marque « monté », si elle manquait, est à reprendre.
       if (f.monte && !garde.monte) favoris[deja] = { ...garde, monte: f.monte }
+      // Gardé par un profil ici, par un autre dans la sauvegarde : aux deux.
+      if (f.pour && garde.pour) favoris[deja] = { ...favoris[deja]!, pour: assainirProfils([...garde.pour, ...f.pour]) }
     } else if (favoris.length >= FAVORIS_MAX) sansPlace++
     else {
       // Deux circuits différents sous le même numéro : la relecture n'en garderait qu'un.
@@ -143,6 +146,7 @@ export function completer(ici: Donnees, lu: Donnees): Completion {
       ...caisses,
       cotes: mesurees ? ici.cotes : lu.cotes,
       favoris,
+      profils: assainirProfils([...ici.profils, ...lu.profils]),
       piece: ici.piece ?? lu.piece,
       ecartes: ajouterEcartes(ici.ecartes, lu.ecartes, favoris),
       montesRetires: reunir(lu.montesRetires, ici.montesRetires, MEMOIRE_MAX),

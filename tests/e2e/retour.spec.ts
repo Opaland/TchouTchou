@@ -203,11 +203,11 @@ test('un circuit reçu par lien se retrouve dans « Mes circuits » après « Re
   await deuxAppuis(page.getByRole('button', { name: 'Ne plus garder ce circuit' }))
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Autre' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('data-garde', 'false')
   // Partir ailleurs et revenir par « Précédent » non plus.
   await page.goto('about:blank')
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('button', { name: 'Garder ce circuit', exact: true })).toHaveAttribute('data-garde', 'false')
 })
 
 for (const facon of ['le bouton de la page', 'le retour du téléphone'] as const) {

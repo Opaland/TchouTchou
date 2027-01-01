@@ -713,6 +713,13 @@ export function construireLocomotive(modele: ModeleLoco): Forme {
   return { ...formeDeTete(modele), genre: 'locomotive' }
 }
 
+/** Aux couleurs d'un profil (issue 17) : ce qui portait la couleur de la locomotive prend celle-là. `robe` absente : la forme telle quelle. */
+export function repeindre(forme: Forme, modele: ModeleLoco, robe: string | undefined): Forme {
+  if (!robe) return forme
+  const { caisse } = locomotive(modele)
+  return { ...forme, caisse: forme.caisse.map((lot) => ({ ...lot, teintes: lot.teintes.map((t) => (t === caisse ? robe : t)) })) }
+}
+
 function formeDeTete(modele: ModeleLoco): Omit<Forme, 'genre'> {
   if (modele === 'tramtrain') return boutDeTram(true)
   if (modele === 'regional') return regional()

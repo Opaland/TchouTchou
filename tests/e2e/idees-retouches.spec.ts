@@ -227,7 +227,7 @@ test('boîte pleine : « Garder » sur une idée le dit sur la carte touchée, �
   await carte.getByRole('button', { name: /^Garder le circuit/ }).click()
   await expect(carte.getByRole('status')).toHaveText('La boîte est pleine : 200 circuits gardés. Enlevez-en un dans « Mes circuits » pour garder celui-ci.')
   await expect(carte.getByRole('status')).toBeInViewport({ ratio: 1 })
-  await expect(carte.getByRole('button', { name: /^Garder le circuit/ })).toHaveAttribute('aria-pressed', 'false')
+  await expect(carte.getByRole('button', { name: /^Garder le circuit/ })).toHaveAttribute('data-garde', 'false')
   await expect(page.locator('.idee .plein:visible')).toHaveCount(1)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-v1')!).state.favoris.length)).toBe(200)
   // Un nouveau lot : l'avis s'en va avec la carte.

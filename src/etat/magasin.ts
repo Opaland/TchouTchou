@@ -15,15 +15,18 @@ import { avecSonNom, renommer } from '../domaine/nommer'
 import type { Voulu } from '../domaine/demande'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { catalogue, COTES_DEFAUT, indexer } from '../domaine/pieces'
+import { assainirProfils, attribuer, estA, lacher, type CouleurProfil } from '../domaine/profils'
 import { assainirAvancement, type Avancement } from '../domaine/montage'
 import { commencerRangement, rangementDe, resteARanger, type Rangement } from '../domaine/rangement'
 import { decoder, couperNom, depuisFragment, encoder, lettre, nomPropre, versFragment } from '../domaine/partage'
 import { ajouterMateriel, assainirMateriel, MATERIEL_VIDE, type GenreVehicule, type Materiel } from '../domaine/materiel'
-import { parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
+import { lePrefere, parForme, garder, marquer, oublier, reprendre, retirer as retirerMarque, trouver, type Oubli } from '../domaine/montes'
 import { memeCote, montageEnMiroir, rangementEnMiroir, retourner } from '../domaine/miroir'
 import { assainirPiece, memeSol, type Piece } from '../domaine/piece'
 import { assainir, avantsSains, CAISSES_MAX, changeDeCotes, CHANGEMENTS_MAX, DEFIS_MAX, DONNEES_DEFAUT, ESSAIS_MAX, FAVORIS_MAX, inventaireSain, materielSain, memoireSaine, NOM_CAISSE_MAX, NOM_MAX, type Brouillon, type CaisseDAvant, type CaisseRangee, type Donnees, type Favori } from '../domaine/sauvegarde'
 import { oublierTransformation } from './transformationGardee'
+import { commencerPrefere } from './commencerPrefere'
+import { useVue } from './vue'
 import { atelierARouvrir, ficheARouvrir, pieceARouvrir, retenirAtelier, retenirFiche, retenirPieceOuverte, type FicheOuverte } from './reouverture'
 import { useSaisies } from './saisies'
 import { completer, type Completion } from '../domaine/recuperation'
@@ -77,6 +80,12 @@ interface Etat extends Donnees {
   marquage: { id: string; sens: 'monte' | 'retire' | 'plein'; avant: Favori[]; avantOublies: Oubli[]; annule: boolean; avantMontage?: Avancement | null; avantRangement?: Rangement | null; avantEcartes?: Circuit[]; avantRetires?: string[] } | null
   /** Les circuits qu'on vient de ne plus garder : « Garder » les reprend avec leur histoire, tant qu'on ne change pas d'onglet. */
   oublies: Oubli[]
+  /** De même, ceux qu'un profil vient de retirer de sa boîte, et que les autres gardent. Jamais gardé sur l'appareil. */
+  laches: string[]
+  /** Ajoute ou retire un profil (issue 17) ; aucun circuit ne part avec lui. */
+  definirProfil: (couleur: CouleurProfil, oui: boolean) => void
+  /** Qui joue ; `null` : « Tout le monde ». */
+  choisirProfil: (profil: CouleurProfil | null) => void
   /** `sorti` : au bout du guide, les rails vraiment posés et les pièces introuvables, pour le rangement. */
   marquerMonte: (c: Circuit, sorti?: { elements: Element[]; manque: Inventaire; trous?: number[] }) => void
   retirerMonte: (c: Circuit) => void
@@ -396,11 +405,11 @@ function autreDemande(s: Etat) {
 }
 
 /** Ce qu'une copie contient. */
-type Copie = Pick<Donnees, 'idCaisse' | 'nomCaisse' | 'autresCaisses' | 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu' | 'decors'>
+type Copie = Pick<Donnees, 'idCaisse' | 'nomCaisse' | 'autresCaisses' | 'inventaire' | 'materiel' | 'cotes' | 'favoris' | 'piece' | 'brouillon' | 'defisReussis' | 'ecartes' | 'montesRetires' | 'voulu' | 'decors' | 'profils'>
 const copie = (d: Donnees): Copie => ({
   idCaisse: d.idCaisse, nomCaisse: d.nomCaisse, autresCaisses: d.autresCaisses,
   inventaire: d.inventaire, materiel: d.materiel, cotes: d.cotes, favoris: d.favoris, piece: d.piece, brouillon: d.brouillon, defisReussis: d.defisReussis,
-  ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors,
+  ecartes: d.ecartes, montesRetires: d.montesRetires, decors: d.decors, profils: d.profils,
   // « Je veux 5 tunnels » valait pour la caisse d'avant : la demande repart de zéro.
   voulu: {},
 })
@@ -412,7 +421,7 @@ const gardees = (s: Gardees): Gardees => ({
   inventaire: s.inventaire, materiel: s.materiel, cotes: s.cotes, cotesRevues: true, favoris: s.favoris, piece: s.piece, voulu: s.voulu,
   avant: s.avant, materielAvant: s.materielAvant, pieceAvant: s.pieceAvant,
   brouillon: s.brouillon, brouillonAvant: s.brouillonAvant, atelier: false, graine: s.graine, dejaVus: s.dejaVus, recentes: s.recentes, montage: s.montage, rangement: s.rangement,
-  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, garage: s.garage, taille: s.taille, decors: s.decors,
+  defisReussis: s.defisReussis, horsDefi: s.horsDefi, essais: s.essais, ecartes: s.ecartes, montesRetires: s.montesRetires, neufs: s.neufs, grand: s.grand, garage: s.garage, taille: s.taille, decors: s.decors, profils: s.profils, profil: s.profil,
 })
 
 /**
@@ -426,6 +435,12 @@ export function copieAnnulable(s: Copie & { avantCopie: { avant: Gardees; apres:
   return (Object.keys(a) as Array<keyof Copie>).every((cle) => (CLES_CAISSES as readonly string[]).includes(cle) || a[cle] === s[cle]) && memesCaisses(rangees(a), rangees(s))
 }
 
+
+/** Ce circuit entre dans la boîte du profil qui joue : neuf, il n'est qu'à lui. Rien ne change sans profil. */
+function pourLeProfil(s: Pick<Etat, 'favoris' | 'profil' | 'profils'>, favoris: Favori[], c: Circuit): Favori[] {
+  const deja = trouver(favoris, c)
+  return deja ? attribuer(favoris, deja, s.profil, s.profils, !trouver(s.favoris, c)) : favoris
+}
 
 function oublierFragment() {
   if (typeof window !== 'undefined' && window.location.hash) {
@@ -611,6 +626,13 @@ export const useMagasin = create<Etat>()(
       materielAvant: null,
       marquage: null,
       oublies: [],
+      laches: [],
+      definirProfil: (couleur, oui) =>
+        set((s) => {
+          const profils = assainirProfils(oui ? [...s.profils, couleur] : s.profils.filter((c) => c !== couleur))
+          return { profils, profil: profils.find((c) => c === s.profil) ?? null, laches: [], marquage: null }
+        }),
+      choisirProfil: (profil) => set((s) => ({ profil: s.profils.find((c) => c === profil) ?? null, laches: [], oublies: [], marquage: null })),
       memoireAvant: null,
       dejaGarde: null,
       recu: null,
@@ -630,12 +652,12 @@ export const useMagasin = create<Etat>()(
         set((s) => {
           // Un circuit qu'on vient de ne plus garder revient d'abord avec son compte.
           const base = reprendre(s.favoris, s.oublies, c) ?? { favoris: s.favoris, oublies: s.oublies }
-          const favoris = marquer(base.favoris, c, Date.now())
+          const favoris = pourLeProfil(s, marquer(base.favoris, c, Date.now()), c)
           const marquage = { id: c.id, avant: s.favoris, avantOublies: s.oublies, annule: false }
           // Un nouveau montage : le rangement de ce circuit repart de zéro, avec ce que le guide sait des pièces sorties.
           if (sorti) oublierTransformation()
           const rangement = sorti ? commencerRangement(c, sorti.elements, sorti.manque, sorti.trous) : rangementDe(s.rangement, c) ? null : s.rangement
-          if (favoris === base.favoris) return { rangement, marquage: { ...marquage, sens: 'plein' } }
+          if (!trouver(favoris, c)) return { rangement, marquage: { ...marquage, sens: 'plein' } }
           // Monté : son guide n'est plus à reprendre.
           const montage = s.montage?.circuit === encoder(c) ? null : s.montage
           return { favoris, ...sansEcart(s, c), ...relancerSiEpuise(s, s.ecartes, favoris), oublies: base.oublies, montage, rangement, marquage: { ...marquage, sens: 'monte', avantMontage: s.montage, avantRangement: s.rangement, avantEcartes: s.ecartes } }
@@ -679,7 +701,7 @@ export const useMagasin = create<Etat>()(
         }),
       aller: (onglet) => {
         oublierFragment()
-        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], dejaGarde: null, recu: null, ajustement: null, caisseSupprimee: null })
+        set({ onglet, ouvert: null, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, ecartesDeplies: false, marquage: null, paire: null, oublies: [], laches: [], dejaGarde: null, recu: null, ajustement: null, caisseSupprimee: null })
       },
       ouvrir: (ouvert, vue = 'plan') => {
         if (!ouvert) oublierFragment()
@@ -807,7 +829,8 @@ export const useMagasin = create<Etat>()(
             avantCopie: { avant: s.avantCopie?.neuf && copieAnnulable(s) ? s.avantCopie.avant : gardees(s), apres },
             // Tout ce qui se déduisait des données d'avant repart de zéro.
             atelier: false, defis: false, collection: false, reves: false, croiser: false, pieceOuverte: false, vignette: null, neufs: false, grand: false, garage: false, taille: null, horsDefi: null, essais: [], ouvert: null, montage: null, rangement: null, brouillonAvant: null, pieceAvant: null, avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null,
-            propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
+            propositions: null, dejaVus: [], recentes: [], memoireAvant: null, marquage: null, oublies: [], laches: [], dejaGarde: null,
+            profil: null,
           }
         })
       },
@@ -827,13 +850,13 @@ export const useMagasin = create<Etat>()(
           horsDefi: d.horsDefi,
           avantCopie: { avant: gardees(s), apres, ajout: true },
           ...(d.piece !== s.piece ? { pieceAvant: null, pieceVenue: s.pieceVenue + 1 } : {}),
-          avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null,
+          avant: null, materielAvant: null, plusAvant: [], caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], laches: [], dejaGarde: null,
         })
         return fait
       },
       annulerCopie: () => {
         if (copieAnnulable(get())) useSaisies.setState({ mesures: {}, refus: null })
-        set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], dejaGarde: null } : {}))
+        set((s) => (copieAnnulable(s) ? { ...s.avantCopie!.avant, avantCopie: null, caisseSupprimee: null, propositions: null, memoireAvant: null, marquage: null, oublies: [], laches: [], dejaGarde: null } : {}))
       },
       pieceAvant: null,
       pieceVenue: 0,
@@ -851,6 +874,11 @@ export const useMagasin = create<Etat>()(
       remettrePiece: () => set((s) => (s.pieceAvant ? { piece: s.pieceAvant, pieceAvant: null, ...changerDeSol(s, s.pieceAvant) } : {})),
       basculerFavori: (c) =>
         set((s) => {
+          // Avec des profils : le cœur ajoute à la boîte de celui qui joue, ou ne retire que de la sienne.
+          const sien = trouver(s.favoris, c)
+          if (sien && !estA(sien, s.profil, s.profils)) return { favoris: attribuer(s.favoris, sien, s.profil, s.profils, false), ...sansEcart(s, c), marquage: null }
+          const reste = sien && lacher(s.favoris, sien, s.profil, s.profils)
+          if (reste) return { favoris: reste, laches: [...s.laches.filter((id) => id !== sien.circuit.id), sien.circuit.id], marquage: null, recu: null }
           const retrait = oublier(s.favoris, s.oublies, c)
           if (retrait.favoris !== s.favoris) {
             const cle = signature(c)
@@ -862,7 +890,7 @@ export const useMagasin = create<Etat>()(
           // Garder un circuit écarté : on s'est ravisé, il redevient possible.
           const ecart = sansEcart(s, c)
           if (repris) return { ...repris, ...ecart, marquage: null }
-          const favoris = garder(s.favoris, c, Date.now())
+          const favoris = pourLeProfil(s, garder(s.favoris, c, Date.now()), c)
           if (favoris !== s.favoris) return { favoris, ...ecart, marquage: null }
           return { marquage: { id: c.id, sens: 'plein', avant: s.favoris, avantOublies: s.oublies, annule: false } }
         }),
@@ -977,7 +1005,7 @@ export const useMagasin = create<Etat>()(
           oublierFragment()
           return {
             ...emporterDecors(s, s.brouillon),
-            favoris: deja ? s.favoris : [...s.favoris, { circuit, ajoute: maintenant }],
+            favoris: pourLeProfil(s, deja ? s.favoris : [...s.favoris, { circuit, ajoute: maintenant }], circuit),
             ...sansEcart(s, circuit),
             // Un défi rend le circuit personnel comme il l'a trouvé.
             ...(s.horsDefi ? { ...quitterDefi(s), essais: s.essais.filter((b) => b.defi !== s.brouillon?.defi) } : { brouillon: null, brouillonAvant: null }),
@@ -1024,6 +1052,8 @@ export const useMagasin = create<Etat>()(
         cotes: s.cotes,
         cotesRevues: true,
         favoris: s.favoris,
+        profils: s.profils,
+        profil: s.profil,
         piece: s.piece,
         pieceAvant: s.pieceAvant,
         avant: s.avant,
@@ -1087,8 +1117,9 @@ export function recevoir(circuit: Circuit, ranger = true) {
     const entre = ranger && bon && !estEcarte(s.ecartes, circuit)
     // Retiré tout à l'heure : il revient avec ses dates et son compte.
     const repris = entre ? reprendre(s.favoris, s.oublies, circuit) : null
-    const favoris = repris?.favoris ?? (entre ? garder(s.favoris, circuit, Date.now()) : s.favoris)
-    const plein = entre && favoris === s.favoris && !trouver(favoris, circuit)
+    const pris = repris?.favoris ?? (entre ? garder(s.favoris, circuit, Date.now()) : s.favoris)
+    const favoris = entre ? pourLeProfil(s, pris, circuit) : pris
+    const plein = entre && !trouver(favoris, circuit)
     return {
       ...quitterAtelier(s),
       ...(repris ? { oublies: repris.oublies } : {}),
@@ -1167,6 +1198,18 @@ function rouvrirFiche() {
   useMagasin.setState({ ouvert, onglet, defis: fiche.defis, collection: fiche.collection, reves: fiche.reves, croiser: fiche.croiser, paire: ouvert && paireRelue(fiche.paire) })
 }
 
+/**
+ * Une visite neuve, et les parents l'ont demandé : la fiche du circuit préféré (issue 86). Ni après un rechargement, ni
+ * devant un lien, l'atelier ou des nouveautés pas encore lues : ce qui a changé se dit avant.
+ */
+function ouvrirLePrefere(rechargee: boolean) {
+  const s = useMagasin.getState()
+  if (rechargee || !commencerPrefere.actif() || useVue.getState().nouveau || lienPresent() || s.atelier || s.caisseProposee || s.lienIllisible) return
+  // Avec des profils (issue 17), parmi les circuits de celui qui joue.
+  const prefere = lePrefere(s.favoris.filter((f) => estA(f, s.profil, s.profils)))
+  if (prefere) useMagasin.setState({ onglet: 'favoris', ouvert: duBonCote(s, prefere) })
+}
+
 if (typeof window !== 'undefined') {
   retenirDepart()
   quandReuni(() => adopter(dernierTexte()))
@@ -1182,6 +1225,7 @@ if (typeof window !== 'undefined') {
   else {
     rouvrirFiche()
     rouvrirPiece()
+    ouvrirLePrefere(visite?.type === 'reload')
   }
   noterFiche(useMagasin.getState())
   noterAtelier(useMagasin.getState())

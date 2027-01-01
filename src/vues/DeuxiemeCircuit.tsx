@@ -4,6 +4,7 @@ import { trouver } from '../domaine/montes'
 import type { Piece } from '../domaine/piece'
 import type { Cotes, Inventaire } from '../domaine/pieces'
 import { proposer, signature, type OptionsSolveur, type Proposition } from '../domaine/solveur'
+import { estA } from '../domaine/profils'
 import { useMagasin } from '../etat/magasin'
 import type { Demande, Reponse } from '../solveur.worker'
 import { useDeuxGestes } from './appui'
@@ -39,7 +40,7 @@ interface Reste {
  * laisse dans la caisse, pour monter les deux à la fois. À remonter (`key`) quand le reste change.
  */
 export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, piece, deja, retenir }: Reste) {
-  const { ecartes, favoris, basculerFavori, ouvrirDeuxieme, marquage } = useMagasin()
+  const { ecartes, favoris, basculerFavori, ouvrirDeuxieme, marquage, profil, profils } = useMagasin()
   // Ce pour quoi le deuxième vaut : si la caisse a changé entre-temps, il est à chercher de nouveau.
   const cle = JSON.stringify([signature(premier), reste, cotes, piece])
   // De retour du deuxième circuit : il est là, tel qu'on l'avait trouvé.
@@ -102,7 +103,8 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
   }
 
   const second: Circuit | null = trouve?.circuit ?? null
-  const garde = second ? trouver(favoris, second) : undefined
+  const connu = second ? trouver(favoris, second) : undefined
+  const garde = connu && estA(connu, profil, profils) ? connu : undefined
   const coeur = useDeuxGestes(Boolean(garde))
   // Le même tracé une deuxième fois : le garder ou l'ouvrir, c'est le circuit de la fiche, dont les boutons sont plus bas.
   const jumeau = second !== null && signature(second) === signature(premier)
@@ -131,7 +133,7 @@ export function DeuxiemeCircuit({ premier, origine, adapte, reste, cat, cotes, p
             <p>{typo('C’est le même tracé : vos rails suffisent pour le monter deux fois.')}</p>
           ) : (
             <div className="actions">
-              <button type="button" className="bouton" aria-pressed={Boolean(garde)} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? second))}>
+              <button type="button" className="bouton" data-garde={Boolean(garde)} {...coeur.props} onClick={(e) => coeur.appuyer(e, () => basculerFavori(garde?.circuit ?? second))}>
                 <Icone nom="coeur" />
                 {garde ? (coeur.arme ? 'Oui, retirer le deuxième' : 'Ne plus garder le deuxième') : 'Garder le deuxième'}
               </button>

@@ -2,6 +2,7 @@ import { meubleEntoure, poserDansLaPiece } from '../domaine/autour'
 import { echantillonner, tracer, type Catalogue, type Circuit } from '../domaine/circuit'
 import { poser, type Meuble, type Piece, type PoseCircuit } from '../domaine/piece'
 import { useMagasin } from '../etat/magasin'
+import { sensDuTapis } from '../etat/sensTapis'
 
 interface Pose {
   pose: PoseCircuit | null
@@ -22,7 +23,7 @@ const retenues = new WeakMap<Circuit, Retenue>()
 /** `origine` : le même circuit avant l'échange de ses rails. Il en garde le sens tant qu'il tient encore ainsi. */
 export function poseDe(circuit: Circuit, cat: Catalogue, piece: Piece | null, largeur: number, origine: Circuit = circuit): Pose {
   if (!piece) return { pose: null, autour: null }
-  const sens = origine === circuit ? undefined : poseDe(origine, cat, piece, largeur).pose?.rotation
+  const sens = origine === circuit ? sensDuTapis(circuit) : poseDe(origine, cat, piece, largeur).pose?.rotation
   const la = retenues.get(circuit)
   if (la && la.cat === cat && la.piece === piece && la.largeur === largeur && la.sens === sens) return la
   const pose = poserDansLaPiece(circuit, cat, piece, largeur, sens)
@@ -38,7 +39,10 @@ export function poseDe(circuit: Circuit, cat: Catalogue, piece: Piece | null, la
  */
 export function useSens(circuit: Circuit, cat: Catalogue, largeur: number, droit: boolean, origine?: Circuit): number {
   const piece = useMagasin((s) => (s.atelier ? null : s.piece))
-  return droit ? 0 : (poseDe(circuit, cat, piece, largeur, origine).pose?.rotation ?? 0)
+  if (droit) return 0
+  // Sans pièce dessinée, seul un circuit issu de « Transforme-le » est tourné : comme sur le tapis.
+  if (!piece) return sensDuTapis(origine ?? circuit) ?? 0
+  return poseDe(circuit, cat, piece, largeur, origine).pose?.rotation ?? 0
 }
 
 /**

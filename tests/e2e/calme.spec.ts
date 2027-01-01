@@ -191,3 +191,22 @@ test('tout « coupé » au calme : en relief, « Son » est éteint, et le touch
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).son)).toBe(true)
   await expect(page.getByText('Le son est coupé dans Réglages')).toHaveCount(0)
 })
+
+// Issue 794 : un volume réglé dans un autre onglet ne se perd pas quand on en règle un autre ici.
+test('« Au calme » : régler un volume n’annule pas celui réglé dans un autre onglet', async ({ page, context }) => {
+  const volume = (onglet: Page, famille: string, choix: string) => onglet.getByRole('group', { name: famille }).getByRole('radio', { name: choix })
+  const ouvrir = async (onglet: Page) => {
+    await onglet.goto('/')
+    await ouvrirReglages(onglet)
+    await onglet.getByText('Au calme', { exact: true }).click()
+  }
+  await ouvrir(page)
+  const autre = await context.newPage()
+  await ouvrir(autre)
+  await volume(autre, 'Les voix', 'Coupé').check()
+  await volume(page, 'Les bruits du train', 'Doux').check()
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('tchoutchou-train-v1')!).volumes)
+  expect(garde).toMatchObject({ train: 'doux', voix: 'coupe' })
+  // Et l'écran d'ici le montre.
+  await expect(volume(page, 'Les voix', 'Coupé')).toBeChecked()
+})

@@ -16,7 +16,7 @@ import { adoucir } from '../domaine/vue-douce'
 import { finirLocomotive, finirWagon } from './finitions'
 import { peindre, reteindre, versAvant } from './peindre'
 import type { Lot } from './solides'
-import { construireLocomotive, construireWagon, placerBielle, reculsDeLaRame, type Bielle, type Forme } from './vehicules'
+import { construireLocomotive, construireWagon, placerBielle, reculsDeLaRame, repeindre, type Bielle, type Forme } from './vehicules'
 
 export interface OptionsTrain {
   modele: ModeleLoco
@@ -26,6 +26,8 @@ export interface OptionsTrain {
   penche: boolean
   secousses: boolean
   fumee: boolean
+  /** La couleur du profil qui joue (issue 17). */
+  robe?: string
 }
 
 export interface VehiculePose {
@@ -105,7 +107,7 @@ export function creerTrain(scene: Scene, circuit: Circuit, cat: Catalogue, o: Op
   const formeDe = (genre: GenreVehicule, rang: number): Forme => {
     const cle = `${genre}/${rang % 2}/${rang === genres.length - 2}`
     let f = formes.get(cle)
-    if (!f) formes.set(cle, (f = genre === 'locomotive' ? finirLocomotive(o.modele, construireLocomotive(o.modele)) : finirWagon(construireWagon(o.modele, rang, genre))))
+    if (!f) formes.set(cle, (f = repeindre(genre === 'locomotive' ? finirLocomotive(o.modele, construireLocomotive(o.modele)) : finirWagon(construireWagon(o.modele, rang, genre)), o.modele, o.robe)))
     return f
   }
   const modeles = new Map<string, Mesh>()

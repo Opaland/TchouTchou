@@ -21,6 +21,44 @@ Et dans chaque partie, quatre rubriques, dans cet ordre, les vides omises :
 
 ## Non publié
 
+## 1.21.0 — 1er janvier 2027
+
+Chacun son train : des profils sans prénom ni photo, une séance qui se déroule toujours pareil.
+
+### L’application
+
+#### Nouveautés
+
+- **Des frères et sœurs ?** Dans les Réglages, donnez à chacun une locomotive de couleur : dans
+  « Mes circuits », il la touche et retrouve les circuits qu’il garde, et le train prend sa
+  couleur. Une pastille dit qui joue. Les circuits d’avant restent à tout le monde (issue 17).
+- **Sortir, construire, rouler, ranger** : quatre dessins montrent toujours au même endroit où l’on
+  en est, du plateau au rangement (issue 86, en partie).
+- Réglages des parents : l’application peut s’ouvrir sur le circuit monté le plus souvent
+  (issue 86).
+- **Portiques numérotés** à imprimer, plier et poser sur les rails (issue 53, en partie). Ils n’ont
+  pas encore été essayés en papier.
+
+#### Corrections
+
+- « Transforme-le » garde mieux les rails posés et va plus vite (issue 1085), tient compte de « Ma
+  pièce » (issue 1082) et montre le nouveau circuit dans le sens du tapis (issue 1081).
+- « Gare » appuyé à quai annonce « On y va ! » et non « Un tour ! » (issue 1056).
+- Sur un grand circuit à étages, le nombre de piliers à empiler se lit sur le plan (issue 1061).
+- « Au calme » : régler un volume n’annule plus celui réglé dans un autre onglet (issue 794, en
+  partie).
+- Avec un lecteur d’écran, « Ne plus garder » n’est plus annoncé comme un bouton enfoncé
+  (issue 476).
+- À texte très agrandi, la fin du guide ne défile plus de côté à cause du bouton du train.
+
+### Le moteur
+
+#### Nouveautés
+
+- L’application sait à quel enfant est chaque circuit gardé, et la copie de secours s’en souvient
+  (issue 17).
+- Il choisit où poser les portiques : au sol, jamais sous le pont (issue 53).
+
 ## 1.20.0 — 1er janvier 2027
 
 Autour du tapis : préparer son plateau, finir la séance en douceur, garer des wagons.

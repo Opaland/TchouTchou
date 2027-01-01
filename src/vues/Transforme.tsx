@@ -2,11 +2,12 @@ import '../styles/transforme.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { nombreDeRails, type Catalogue, type Circuit } from '../domaine/circuit'
 import { signature, type OptionsSolveur } from '../domaine/solveur'
-import { chercherTransformation, type Geste, type Transformation } from '../domaine/transforme'
+import { chercherTransformation, poseDansLaPiece, type Geste, type Transformation } from '../domaine/transforme'
 import { appuisPoses } from '../domaine/validation'
 import { useJeuTranquille } from '../etat/jeuTranquille'
 import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
+import { garderSens } from '../etat/sensTapis'
 import { direSurCircuit } from '../etat/titre'
 import { garderTransformation, oublierTransformation, transformationGardee } from '../etat/transformationGardee'
 import type { Demande, Reponse } from '../solveur.worker'
@@ -17,6 +18,7 @@ import { Icone } from './Icone'
 import { useLecture } from './lecture'
 import { Picto } from './Picto'
 import { PlanTransforme } from './PlanTransforme'
+import { poseDe, useSens } from './pose'
 import { useTapis } from './sorties'
 import { typo } from './typo'
 import { useEcranAllume } from './veille'
@@ -46,7 +48,10 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     // Une pièce introuvable au montage ne se redemande pas.
     for (const [id, n] of Object.entries(rangement?.manque ?? {})) if (stock[id] !== undefined) stock[id] = Math.max(0, stock[id] - n)
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
-    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous } satisfies Demande
+    // Le nouveau circuit se monte là où est l'ancien : il doit y tenir (issue 1082).
+    const pose = piece && poseDe(monte, cat, piece, cotes.largeur, circuit).pose
+    const place = piece && pose ? { piece, largeurVoie: cotes.largeur, pose } : undefined
+    return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous, place } satisfies Demande
   })
   const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse }))
   // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
@@ -59,7 +64,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
       ouvrier?.terminate()
       if (!parti) setTrouve(t)
     }
-    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous))
+    const secours = () => finir(chercherTransformation(demande.transforme, demande.inventaire, cat, demande.options, demande.appuis, demande.trous, demande.place))
     try {
       ouvrier = new Worker(new URL('../solveur.worker.ts', import.meta.url), { type: 'module' })
       ouvrier.onmessage = (e: MessageEvent<Reponse>) => finir(e.data.resultat as Transformation | null)
@@ -84,6 +89,7 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   const total = trouve?.pas.length ?? 0
   const fini = Boolean(trouve) && geste >= total
   const courant = trouve?.pas[geste]
+  const sensDuPlan = useSens(monte, cat, cotes.largeur, false)
   const appuis = useMemo(() => appuisPoses(monte, cat, caisse, cotes.largeur), [monte, cat, caisse, cotes.largeur])
   const resume = trouve
     ? `Laisse ${rails(trouve.gardes.length)} en place. Tu en enlèves ${trouve.enlever.length}, puis tu en poses ${trouve.poser.length}.`
@@ -124,6 +130,8 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
 
   /** Tous les gestes faits, le nouveau circuit est sur le tapis : il se note monté, comme au bout du guide (issue 1084). */
   const voir = (nouveau: Circuit) => {
+    // Sa fiche le dessine tourné comme il est resté sur le tapis (issue 1081).
+    garderSens(nouveau, poseDansLaPiece({ x: 0, y: 0, rotation: sensDuPlan }, trouve!.origine).rotation)
     // La fiche d'abord : ouvrir efface le bravo, qu'on veut voir avec son « Annuler ».
     ouvrir(nouveau)
     // « Jeu tranquille » : ni drapeau ni fête, mais c'est lui qu'on rangera.

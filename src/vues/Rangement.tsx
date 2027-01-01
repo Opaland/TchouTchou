@@ -6,6 +6,7 @@ import { useMagasin } from '../etat/magasin'
 import { useRetour } from '../etat/retour'
 import { direSurCircuit } from '../etat/titre'
 import { sansRepetition, useSansDoubleAppui } from './appui'
+import { Deroule } from './Deroule'
 import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
 import { combien } from './JeVeux'
@@ -55,6 +56,8 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
   }, [fini])
 
   return (
+    <>
+    {fini && <Deroule etape="ranger" fixe />}
     <section className="page fiche rangement">
       <div className="haut-montage">
         <button type="button" className="retour" onClick={fermer}>
@@ -62,6 +65,7 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
           Retour au circuit
         </button>
         <HautParleur lecture={lecture} sansDouble={sansDouble} />
+        {!fini && <Deroule etape="ranger" />}
       </div>
       <h1 ref={titre} tabIndex={-1}>
         On range !
@@ -115,5 +119,6 @@ export function Rangement({ circuit, suivi, cat, fermer }: { circuit: Circuit; s
         )}
       </div>
     </section>
+    </>
   )
 }

@@ -21,7 +21,7 @@ export function JeuDeLaGare({ gare: { voyageurs, montes, tours, route, depasse, 
               <span className="mot">{typo(montes > 1 ? 'montent !' : 'monte !')}</span>
             </strong>
           ) : depasse || tourEntier ? (
-            <strong className="mot">{typo(depasse ? 'Trop loin !' : 'Un tour !')}</strong>
+            <strong className="mot">{typo(depasse ? 'Trop loin !' : 'On y va !')}</strong>
           ) : (
             <>
               {voyageurs} <span className="mot">{voyageurs > 1 ? 'voyageurs' : 'voyageur'}</span>

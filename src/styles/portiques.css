@@ -1,0 +1,20 @@
+/* Les portiques (issue 53) : à l'écran, le plan ; à l'impression, le plan puis les arches à leur vraie taille. */
+.portiques-feuilles { display: none; }
+.portiques-plan { background: #fff; border: 2px solid #d5e4da; border-radius: 0.6rem; padding: 0.6rem; }
+.portiques-plan svg { display: block; width: 100%; height: auto; max-height: 55dvh; }
+.portiques .actions .bouton { min-height: 60px; }
+@page portiques { size: A4 portrait; margin: 8mm; }
+@media print {
+  html[data-imprime='portiques'] body { margin: 0; background: #fff; }
+  html[data-imprime='portiques'] body > :not(.portiques-feuilles) { display: none !important; }
+  html[data-imprime='portiques'] .portiques-feuilles { display: block; }
+  .feuille-portiques { page: portiques; break-after: page; color: #000; }
+  .feuille-portiques:last-child { break-after: auto; }
+  .feuille-portiques h2 { margin: 0 0 3mm; font-size: 14pt; color: #000; }
+  .feuille-portiques p { margin: 0 0 3mm; font-size: 11pt; }
+  .feuille-portiques > svg { display: block; width: 180mm; height: 190mm; margin-bottom: 3mm; }
+  .feuille-portiques.arches { display: flex; justify-content: center; gap: 8mm; }
+  .feuille-portiques.arches svg { flex: none; }
+}
+.pour-jouer .entree-portiques { min-height: 60px; }
+.portiques h1 { font-size: min(2.2rem, 12vw); }

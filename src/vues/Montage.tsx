@@ -17,6 +17,7 @@ import { ActiviteDApres } from './ActiviteDApres'
 import { ADeux, QuiFaitQuoi } from './ADeux'
 import { ApresMontage, type Suite } from './ApresMontage'
 import { CoinParents } from './CoinParents'
+import { Deroule } from './Deroule'
 import { HautParleur } from './HautParleur'
 import { Icone } from './Icone'
 import { Fete } from './Monte'
@@ -355,6 +356,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       </button>
       {/* Toujours à la même place, du plateau au bilan : on sait où faire taire la voix. */}
       <HautParleur lecture={lecture} sansDouble={sansDouble} />
+      {/* Le guide fini, les rails sont posés : c'est le moment de faire rouler (issue 86). */}
+      {!fini && <Deroule etape={aPreparer ? 'sortir' : 'construire'} />}
     </div>
   )
   if (aPreparer)
@@ -376,6 +379,8 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
     )
 
   return (
+    <>
+    {fini && <Deroule etape="rouler" fixe />}
     <section className="page fiche montage">
       {haut}
       <h1 ref={titre} tabIndex={-1}>
@@ -608,5 +613,6 @@ export function Montage({ circuit, depart, habille, fermer: sortir }: { circuit:
       }} />}
       {!fini && <CoinParents circuit={suivi} cat={cat} largeur={cotes.largeur} />}
     </section>
+    </>
   )
 }

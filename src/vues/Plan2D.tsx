@@ -269,6 +269,8 @@ const CADRE_ATELIER = 330
 const PART_MARQUE = 0.05
 /** Rayon minimal du rond « ici », en part du plus grand côté du plan. */
 const PART_ICI = 0.04
+/** Rayon minimal du rond d'une pile, en part du dessin : son chiffre reste lisible sur un téléphone (issue 1061). */
+const PART_PILE = 0.022
 
 /** Plan vu de dessus : rails colorés par hauteur, ombre portée sous les ponts. */
 export function Plan2D(props: Props) {
@@ -388,6 +390,9 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
   // Sur un grand circuit, le rond garde une part du dessin : 24 pixels au moins sur un téléphone (issue 165).
   const rayonIci = Math.max(largeur * (atelier?.sansTunnel ? 2.3 : 1.5), montre * PART_ICI)
 
+  // Une vignette est trop petite pour qu'on y lise un chiffre : son rond n'y grossit pas.
+  const rayonPile = Math.max(largeur * 0.4, vignette ? 0 : montre * PART_PILE)
+
   // Le tunnel qui porte le pont se peint après le train du sol et avant les rampes : le petit train y entre,
   // puis passe par-dessus. Absent de la caisse, on n'en montre que la place : deux joues en pointillés.
   const porteurs = portent.map((p, i) => (
@@ -408,14 +413,14 @@ function Dessin({ circuit, cat, largeur: largeurVoie, titre, etape, dePres, abse
 
   const pilier = (p: (typeof piliers)[number], i: number) => (
     <Fragment key={`p${i}`}>
-      {aPoser(p) && <circle data-halo-appui cx={p.x} cy={-p.y} r={largeur * 0.6} fill="#fff" stroke="#2a5fb0" strokeWidth={6} />}
+      {aPoser(p) && <circle data-halo-appui cx={p.x} cy={-p.y} r={p.etages > 1 ? rayonPile * 1.5 : largeur * 0.6} fill="#fff" stroke="#2a5fb0" strokeWidth={6} />}
       {absent(p) ? (
         <circle data-appui="pilier-absent" cx={p.x} cy={-p.y} r={largeur * 0.42} fill="none" stroke="#2a5fb0" strokeWidth={6} strokeDasharray="8 7" />
       ) : p.etages > 1 ? (
         // Une pile : le rond dit combien de piliers l'un sur l'autre.
         <g data-appui="pilier" data-pile={p.etages} transform={`translate(${p.x} ${-p.y})`} opacity={present(p)}>
-          <circle r={largeur * 0.4} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
-          <text transform={`rotate(${-sens})`} y={largeur * 0.21} textAnchor="middle" fontSize={largeur * 0.6} fontWeight={700} fill="#fff">
+          <circle r={rayonPile} fill="#2a5fb0" stroke="#fff" strokeWidth={3} />
+          <text transform={`rotate(${-sens})`} y={rayonPile * 0.525} textAnchor="middle" fontSize={rayonPile * 1.5} fontWeight={700} fill="#fff">
             {p.etages}
           </text>
         </g>

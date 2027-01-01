@@ -21,6 +21,7 @@ import { useDecors } from './Decorer'
 import { Icone, type NomIcone } from './Icone'
 import { JeuDeLaGare } from './JeuDeLaGare'
 import { MiniCarte } from './MiniCarte'
+import { useRobe } from './robe'
 import { Partition } from './Partition'
 import { Pupitre } from './Pupitre'
 import { typo } from './typo'
@@ -93,6 +94,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
   const clochette = circuit.elements.some((e) => cat.get(e.piece)?.habit === 'clochette')
   const passage = decors.some((d) => d.genre === 'passage') || circuit.elements.some((e) => cat.get(e.piece)?.habit === 'passage')
   const loco = locomotive(prefs.modele)
+  const robe = useRobe()
   const enCabine = vue === 'locomotive'
   const douce = vueDouceActive(prefs.vueDouce, mouvementsReduits())
   /** La vue du moment, pour une scène qui se refait sans que le mode change. */
@@ -123,7 +125,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
     hote.current.append(c)
     let neuve: Relief
     try {
-      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, meteo: reglages.meteo, modele: reglages.modele, materiel, caisse, tunnels, decors, origine, regard: regard?.current, vue: vueVoulue.current, douce: vueDouceActive(reglages.vueDouce, mouvementsReduits()) })
+      neuve = creerRelief(c, circuit, cat, largeur, { calme: mouvementsReduits(), animations: reglages, nuit: reglages.nuit, meteo: reglages.meteo, modele: reglages.modele, robe, materiel, caisse, tunnels, decors, origine, regard: regard?.current, vue: vueVoulue.current, douce: vueDouceActive(reglages.vueDouce, mouvementsReduits()) })
     } catch {
       c.remove()
       queueMicrotask(() => setPanne(true))
@@ -156,7 +158,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
       scene.current = null
       c.remove()
     }
-  }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare, montrerNote])
+  }, [panne, circuit, cat, largeur, materiel, caisse, tunnels, decors, origine, regard, allerALaGare, montrerNote, robe])
   // Une scène neuve lit la préférence, que le bouton vient d'écrire : elle naît à la bonne heure.
   useEffect(() => relief?.definirNuit(nuit), [relief, nuit])
   useEffect(() => relief?.definirMeteo(meteo), [relief, meteo])
@@ -321,7 +323,7 @@ export function VueChantier({ circuit, origine = circuit, cat, largeur, vue, reg
         {circuit.elements.length > 0 && (
           <div className="ligne-voyage">
             {gare && <JeuDeLaGare gare={gare} aller={allerALaGare} />}
-            <MiniCarte circuit={circuit} cat={cat} scene={relief} couleur={loco.caisse} />
+            <MiniCarte circuit={circuit} cat={cat} scene={relief} couleur={robe ?? loco.caisse} />
           </div>
         )}
       </div>

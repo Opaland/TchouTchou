@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { Catalogue, Circuit } from '../domaine/circuit'
 import { filDuHaut, PART_FIL, POINTILLE } from '../domaine/coloriage'
@@ -38,7 +38,7 @@ const hautUtile = ({ boite, corps }: PlanNumerote) => {
   return Math.ceil(Math.min((LARGEUR_LETTRE * haut) / (boite.maxX - boite.minX), corps > 0 ? (CHIFFRES_MAX * haut) / corps : Infinity))
 }
 
-function Dessin({ plan, titre, barree = true }: { plan: PlanNumerote; titre: string; barree?: boolean }) {
+export function Dessin({ plan, titre, barree = true, children }: { plan: PlanNumerote; titre: string; barree?: boolean; children?: ReactNode }) {
   const { boite, echelle: k, trait, corps } = plan
   const barre = barreEchelle(k, (boite.maxX - boite.minX) / k)
   const [bx, by] = [boite.minX + 3 * k, boite.maxY - (BANDE - 4.5) * k]
@@ -104,6 +104,7 @@ function Dessin({ plan, titre, barree = true }: { plan: PlanNumerote; titre: str
           </text>
         </g>
       )}
+      {children}
     </svg>
   )
 }
