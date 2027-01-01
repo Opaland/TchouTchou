@@ -41,9 +41,6 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
   const tranquille = useJeuTranquille()
   const { rangement, monte } = useTapis(circuit, suivi, cat)
   const caisse = useCaisseDesAppuis(cat)
-  const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? []))
-  // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
-  const [trouve, setTrouve] = useState<Transformation | null | undefined>(reprise?.transformation)
   const [demande] = useState(() => {
     const stock = { ...inventaire }
     // Une pièce introuvable au montage ne se redemande pas.
@@ -51,6 +48,9 @@ export function Transforme({ circuit, suivi, cat, fermer }: { circuit: Circuit; 
     const options: OptionsSolveur = { graine: 1, essais: 2500, nombre: 1, largeur: cotes.largeur, piece: piece ?? undefined, ecartes: ecartes.map(signature) }
     return { numero: 0, inventaire: stock, cotes, options, transforme: monte, appuis: caisse, trous: rangement?.trous } satisfies Demande
   })
+  const [reprise] = useState(() => transformationGardee(monte, rangement?.trous ?? [], { cat, inventaire: demande.inventaire, appuis: caisse }))
+  // `undefined` : on cherche ; `null` : rien trouvé. La recherche vaut pour la caisse à l'ouverture de l'écran.
+  const [trouve, setTrouve] = useState<Transformation | null | undefined>(reprise?.transformation)
   useEffect(() => {
     if (reprise) return
     let ouvrier: Worker | null = null

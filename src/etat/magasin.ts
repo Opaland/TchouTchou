@@ -797,6 +797,8 @@ export const useMagasin = create<Etat>()(
       reprendreCopie: (d) => {
         // Des mesures tapées sans être enregistrées cacheraient celles de la copie, et les écraseraient ensuite.
         useSaisies.setState({ mesures: {}, refus: null })
+        // Le tapis et la caisse d'avant ne sont plus ceux-là.
+        oublierTransformation()
         set((s) => {
           const apres = copie(d)
           return {
@@ -1000,7 +1002,11 @@ export const useMagasin = create<Etat>()(
         oublierTransformation()
         set({ rangement: commencerRangement(c, elements, manque, trous) })
       },
-      noterRangement: (rangement) => set({ rangement }),
+      noterRangement: (rangement) => {
+        // Des rails sont retournés dans la caisse : le tapis n'est plus celui qu'on transformait.
+        if (rangement && (rangement.fini || rangement.faits.length > 0)) oublierTransformation()
+        set({ rangement })
+      },
       definirDecors: (c, liste) => set((s) => ({ decors: ecrireDecors(s.decors, encoder(c), liste, indexer(catalogue(s.cotes))) })),
     }),
     {

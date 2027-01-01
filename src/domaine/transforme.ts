@@ -154,7 +154,7 @@ function variantes(c: Circuit): Element[][] {
   })
 }
 
-function tientDansLaCaisse(elements: readonly Element[], inv: Inventaire): boolean {
+export function tientDansLaCaisse(elements: readonly Element[], inv: Inventaire): boolean {
   const deja = dejaPoses(elements)
   const pris: Inventaire = {}
   return elements.every((e, i) => {
@@ -258,13 +258,8 @@ export function transformer(depart: Circuit, candidats: readonly Circuit[], inv:
 /** Le nombre de circuits demandés au solveur : parmi eux se choisit le plus proche. */
 const PROPOSITIONS = 24
 
-/**
- * La recherche entière : des circuits de la caisse, à peu près de la taille de celui qui est monté (sinon il faudrait
- * sortir toute la caisse), puis le plus proche. S'il n'y en a aucun de cette taille, de n'importe laquelle.
- * La caisse compte au moins les rails et les appuis qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
- * `appuis` : la caisse supposée par le guide (le tunnel d'un coffret courant quand rien n'est saisi).
- */
-export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
+/** La caisse, qui compte au moins les rails et les appuis posés sur le tapis. */
+export function caisseAvecLeTapis(depart: Circuit, inv: Inventaire, cat: Catalogue, appuis: Inventaire, trous: readonly number[]): Inventaire {
   const caisse = { ...inv }
   const surLeTapis: Inventaire = compter(depart)
   for (const r of trous) {
@@ -272,6 +267,17 @@ export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Ca
     if (id && !dejaPoses(depart.elements).has(r)) surLeTapis[id] = (surLeTapis[id] ?? 0) - 1
   }
   for (const [id, n] of [...Object.entries(surLeTapis), ...Object.entries(appuisRequis(depart, cat, appuis))]) caisse[id] = Math.max(caisse[id] ?? 0, n)
+  return caisse
+}
+
+/**
+ * La recherche entière : des circuits de la caisse, à peu près de la taille de celui qui est monté (sinon il faudrait
+ * sortir toute la caisse), puis le plus proche. S'il n'y en a aucun de cette taille, de n'importe laquelle.
+ * La caisse compte au moins les rails et les appuis qui sont sur le tapis : un circuit reçu par lien n'en a pas d'autre.
+ * `appuis` : la caisse supposée par le guide (le tunnel d'un coffret courant quand rien n'est saisi).
+ */
+export function chercherTransformation(depart: Circuit, inv: Inventaire, cat: Catalogue, options: OptionsSolveur, appuis: Inventaire = inv, trous: readonly number[] = []): Transformation | null {
+  const caisse = caisseAvecLeTapis(depart, inv, cat, appuis, trous)
   const chercher = (taille?: number) => {
     const lot = proposer(caisse, cat, { ...options, nombre: PROPOSITIONS, taille })
     return transformer(depart, lot.map((p) => p.circuit), caisse, cat, appuis, trous)
