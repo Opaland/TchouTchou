@@ -1,9 +1,9 @@
 /* Monter à deux ou à trois (issue 87). Une colonne par personne : la hauteur ne change pas quand les rôles tournent. */
 .equipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.8rem), 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.equipe li { display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.equipe li { container-type: inline-size; display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.15rem; border: 2px solid var(--vert); border-radius: 0.8rem; background: #fff; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .equipe .icone { width: 1.6rem; height: 1.6rem; }
-/* Suit la largeur sur un petit téléphone : un prénom de douze lettres tient dans sa colonne. */
-.equipe strong { font-size: clamp(0.7rem, 4vw, 1.05rem); }
+/* Suit la largeur de sa colonne : un prénom de douze lettres, même espacées (« Lecture confortable »), tient sur une ligne. */
+.equipe strong { font-size: min(clamp(0.7rem, 4vw, 1.05rem), 100cqi / (var(--lettres) * 0.6)); letter-spacing: normal; }
 .equipe span { font-size: clamp(0.65rem, 3.6vw, 0.9rem); font-weight: 700; }
 .equipe small { font-size: 0.8rem; color: var(--sourd); }
 /* Petit écran : le dessin, le prénom et le rôle suffisent ; ce que fait le rôle reste lu par un lecteur d'écran. */

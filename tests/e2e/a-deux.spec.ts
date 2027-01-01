@@ -154,3 +154,27 @@ test('« Tout remettre à neuf » efface aussi les prénoms, le dit, et se rattr
   await page.getByRole('button', { name: 'Tout remettre comme avant' }).click()
   await expect.poll(async () => JSON.parse((await prenoms()) ?? 'null')).toEqual({ prenoms: ['Lou', 'Max'], actif: true })
 })
+
+for (const noms of [['Maximilien-A', 'Léa'], ['Maximilien-A', 'Marie-Louise', 'Clémentine']]) {
+  test(`un prénom long tient sur une ligne à 320 px en « Lecture confortable », à ${noms.length} (issue 1101)`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.addInitScript(() => localStorage.setItem('tchoutchou-lecture-confortable-v1', 'oui'))
+    await versLeGuide(page)
+    await page.getByText('Monter à deux ou à trois').click()
+    for (const [i, nom] of noms.entries()) await page.getByLabel(['Premier', 'Deuxième', 'Troisième'][i] + ' prénom').fill(nom)
+    await page.getByRole('button', { name: 'Jouer les rôles' }).click()
+    await expect(equipe(page).getByRole('listitem')).toHaveCount(noms.length)
+    await page.screenshot({ path: info.outputPath(`prenom-long-${noms.length}.png`) })
+    const lignes = await equipe(page)
+      .locator('strong')
+      .evaluateAll((els) =>
+        els.map((e) => {
+          const r = document.createRange()
+          r.selectNodeContents(e)
+          return { lignes: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, taille: parseFloat(getComputedStyle(e).fontSize) }
+        }),
+      )
+    expect(lignes.map((l) => l.lignes)).toEqual(noms.map(() => 1))
+    for (const l of lignes) expect(l.taille).toBeGreaterThanOrEqual(11)
+  })
+}
